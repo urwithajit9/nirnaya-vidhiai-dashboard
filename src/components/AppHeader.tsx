@@ -1,5 +1,6 @@
 import { Search, Bell, Circle } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { UserButton } from "@clerk/clerk-react";
 
 interface HeaderProps {
   circularsUpdated?: string;
@@ -40,10 +41,14 @@ export function AppHeader({ circularsUpdated = "10 Feb 2026", hsDataUpdated = "0
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full animate-pulse-glow" />
         </button>
 
-        {/* User avatar placeholder */}
-        <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-xs font-semibold text-primary">
-          U
-        </div>
+        {/* User */}
+        <UserButton
+          appearance={{
+            elements: {
+              avatarBox: "w-8 h-8 rounded-full border border-primary/30",
+            },
+          }}
+        />
       </div>
     </header>
   );
