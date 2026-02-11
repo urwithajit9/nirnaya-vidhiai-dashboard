@@ -1,8 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 
 @layer base {
   :root {
@@ -98,7 +99,7 @@
   }
 
   .mesh-gradient {
-    background: 
+    background:
       radial-gradient(ellipse at 20% 50%, hsl(239 84% 67% / 0.08) 0%, transparent 50%),
       radial-gradient(ellipse at 80% 20%, hsl(174 62% 47% / 0.06) 0%, transparent 50%),
       radial-gradient(ellipse at 50% 80%, hsl(239 84% 67% / 0.04) 0%, transparent 50%);
