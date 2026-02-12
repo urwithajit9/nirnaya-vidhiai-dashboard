@@ -86,7 +86,10 @@ export default function CompliancePage() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <motion.div variants={item}>
-        <h2 className="text-2xl font-bold text-foreground">Compliance Analysis</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-foreground">Compliance Analysis</h2>
+          <UnderDevelopmentBadge />
+        </div>
         <p className="text-muted-foreground text-sm mt-1">AI-powered trade compliance assessment</p>
       </motion.div>
 

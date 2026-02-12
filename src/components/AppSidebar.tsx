@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 const navItems = [
-  { title: "Compliance", path: "/", icon: Shield },
+  { title: "Compliance", path: "/compliance", icon: Shield },
   { title: "HS Explorer", path: "/hs-explorer", icon: Search },
   { title: "Vault", path: "/vault", icon: FolderOpen },
   { title: "RAG Chat", path: "/chat", icon: MessageSquare },

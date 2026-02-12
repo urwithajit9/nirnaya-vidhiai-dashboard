@@ -26,7 +26,10 @@ export default function HistoryPage() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <motion.div variants={item}>
-        <h2 className="text-2xl font-bold text-foreground">Analysis History</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-foreground">Analysis History</h2>
+          <UnderDevelopmentBadge />
+        </div>
         <p className="text-muted-foreground text-sm mt-1">Previous compliance analysis results</p>
       </motion.div>
 
