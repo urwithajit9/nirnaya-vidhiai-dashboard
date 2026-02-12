@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Clock, Shield, CheckCircle2, AlertTriangle, XCircle, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { UnderDevelopmentBadge } from "@/components/UnderDevelopmentBadge";
 import type { HistoryItem, Verdict } from "@/types/analysis";
 
 const mockHistory: HistoryItem[] = [
