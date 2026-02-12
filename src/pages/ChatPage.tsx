@@ -49,7 +49,7 @@ export default function ChatPage() {
         answer: string;
         citations?: Array<{ circular_id: string; title: string; snippet: string }>;
       }>("/ask", {
-        question: query,
+        query: query,
         context_filter: contextFilter,
       });
 
