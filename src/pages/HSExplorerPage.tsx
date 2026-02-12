@@ -4,6 +4,7 @@ import { Search, ChevronDown, ArrowRight, TrendingUp, AlertTriangle, Ban } from 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { UnderDevelopmentBadge } from "@/components/UnderDevelopmentBadge";
 import type { HSPrediction, PolicyStatus } from "@/types/hs";
 
 const mockPredictions: HSPrediction[] = [
