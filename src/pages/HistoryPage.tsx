@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Clock, Shield, CheckCircle2, AlertTriangle, XCircle, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { UnderDevelopmentBadge } from "@/components/UnderDevelopmentBadge";
 import type { HistoryItem, Verdict } from "@/types/analysis";
 
 const mockHistory: HistoryItem[] = [
@@ -25,7 +26,10 @@ export default function HistoryPage() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <motion.div variants={item}>
-        <h2 className="text-2xl font-bold text-foreground">Analysis History</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-foreground">Analysis History</h2>
+          <UnderDevelopmentBadge />
+        </div>
         <p className="text-muted-foreground text-sm mt-1">Previous compliance analysis results</p>
       </motion.div>
 

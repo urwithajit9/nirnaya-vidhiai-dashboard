@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Upload, FileText, Lock, Eye, Trash2, CheckCircle2, Loader2, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { UnderDevelopmentBadge } from "@/components/UnderDevelopmentBadge";
 import type { VaultDocument, UploadMode, IngestionStatus } from "@/types/vault";
 
 const mockDocs: VaultDocument[] = [
@@ -35,7 +36,10 @@ export default function VaultPage() {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
       <motion.div variants={item}>
-        <h2 className="text-2xl font-bold text-foreground">Document Vault</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl font-bold text-foreground">Document Vault</h2>
+          <UnderDevelopmentBadge />
+        </div>
         <p className="text-muted-foreground text-sm mt-1">Manage private & public document ingestion</p>
       </motion.div>
 
