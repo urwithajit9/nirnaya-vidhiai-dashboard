@@ -3,7 +3,12 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { ClerkProvider, SignedIn, SignedOut, RedirectToSignIn } from "@clerk/clerk-react";
+import {
+  ClerkProvider,
+  SignedIn,
+  SignedOut,
+  RedirectToSignIn,
+} from "@clerk/clerk-react";
 import { DashboardLayout } from "./components/DashboardLayout";
 import LandingPage from "./pages/LandingPage";
 import CompliancePage from "./pages/CompliancePage";
@@ -25,39 +30,220 @@ if (!CLERK_PUBLISHABLE_KEY) {
 
 const queryClient = new QueryClient();
 
+/**
+ * Enhanced Clerk Appearance Configuration
+ *
+ * FIXES:
+ * 1. Ensures all modals are visible against dark background
+ * 2. High contrast colors for better readability
+ * 3. Proper z-index for modal overlays
+ * 4. Visible OTP inputs and buttons
+ * 5. Consistent theme across all Clerk components
+ */
 const clerkAppearance = {
   variables: {
-    colorPrimary: "hsl(239, 84%, 67%)",
-    colorBackground: "hsl(228, 14%, 12%)",
-    colorText: "hsl(210, 40%, 96%)",
-    colorTextSecondary: "hsl(215, 20%, 55%)",
-    colorInputBackground: "hsl(228, 14%, 8%)",
-    colorInputText: "hsl(210, 40%, 96%)",
+    // Primary brand colors
+    colorPrimary: "hsl(239, 84%, 67%)", // Vibrant purple
+    colorBackground: "hsl(228, 14%, 15%)", // Slightly lighter than app background
+    colorText: "hsl(210, 40%, 98%)", // High contrast white
+    colorTextSecondary: "hsl(215, 20%, 65%)", // Lighter muted text
+
+    // Input fields - must be visible
+    colorInputBackground: "hsl(228, 14%, 12%)", // Dark but visible
+    colorInputText: "hsl(210, 40%, 98%)", // White text
+
+    // Border radius
     borderRadius: "0.75rem",
+
+    // Status colors
     colorDanger: "hsl(0, 84%, 60%)",
     colorSuccess: "hsl(160, 84%, 39%)",
+    colorWarning: "hsl(38, 92%, 50%)",
+
+    // Typography
+    fontSize: "0.875rem",
+    fontFamily: "'Inter', system-ui, sans-serif",
+    fontWeight: {
+      normal: 400,
+      medium: 500,
+      bold: 600,
+    },
   },
   elements: {
-    rootBox: "mx-auto",
-    card: "bg-[hsl(228,14%,10%)] border border-[hsl(0,0%,100%,0.12)] shadow-2xl shadow-black/40",
-    headerTitle: "text-[hsl(210,40%,96%)]",
-    headerSubtitle: "text-[hsl(215,20%,55%)]",
-    socialButtonsBlockButton: "border-[hsl(0,0%,100%,0.1)] bg-[hsl(228,14%,14%)] text-[hsl(210,40%,96%)] hover:bg-[hsl(228,14%,18%)]",
-    formFieldLabel: "text-[hsl(215,20%,55%)]",
-    formFieldInput: "bg-[hsl(228,14%,8%)] border-[hsl(0,0%,100%,0.1)] text-[hsl(210,40%,96%)]",
-    formButtonPrimary: "bg-[hsl(239,84%,67%)] hover:bg-[hsl(239,84%,57%)] text-white shadow-lg",
-    footerActionLink: "text-[hsl(239,84%,67%)] hover:text-[hsl(239,84%,77%)]",
-    identityPreviewEditButton: "text-[hsl(239,84%,67%)]",
-    formFieldAction: "text-[hsl(239,84%,67%)]",
-    otpCodeFieldInput: "bg-[hsl(228,14%,8%)] border-[hsl(0,0%,100%,0.15)] text-[hsl(210,40%,96%)]",
-    alternativeMethodsBlockButton: "border-[hsl(0,0%,100%,0.1)] text-[hsl(210,40%,96%)]",
-    modalBackdrop: "bg-black/60 backdrop-blur-sm",
-    modalContent: "z-[1000]",
+    // Modal container - CRITICAL for visibility
+    modalBackdrop: [
+      "bg-black/80", // Darker overlay
+      "backdrop-blur-md", // Blur effect
+      "!z-[9999]", // Ensure it's on top
+    ].join(" "),
+
+    modalContent: [
+      "!z-[10000]", // Above backdrop
+      "shadow-2xl",
+      "shadow-black/60",
+    ].join(" "),
+
+    // Root container
+    rootBox: [
+      "mx-auto",
+      "!z-[10000]", // Ensure visibility
+    ].join(" "),
+
+    // Main card - visible and elevated
+    card: [
+      "bg-[hsl(228,14%,15%)]", // Lighter than backdrop
+      "border-2", // Thicker border
+      "border-[hsl(239,84%,67%,0.3)]", // Purple tint
+      "shadow-2xl",
+      "shadow-purple-500/20", // Glow effect
+      "rounded-2xl",
+    ].join(" "),
+
+    // Headers
+    headerTitle: ["text-[hsl(210,40%,98%)]", "!font-bold", "!text-xl"].join(
+      " ",
+    ),
+
+    headerSubtitle: ["text-[hsl(215,20%,65%)]", "!text-sm", "!mt-1"].join(" "),
+
+    // Social buttons (Google, etc.)
+    socialButtonsBlockButton: [
+      "border-2",
+      "border-[hsl(0,0%,100%,0.15)]",
+      "bg-[hsl(228,14%,18%)]",
+      "text-[hsl(210,40%,98%)]",
+      "hover:bg-[hsl(228,14%,22%)]",
+      "hover:border-[hsl(239,84%,67%,0.5)]",
+      "transition-all",
+      "!font-medium",
+    ].join(" "),
+
+    // Form elements
+    formFieldLabel: [
+      "text-[hsl(215,20%,70%)]",
+      "!font-medium",
+      "!text-xs",
+      "!mb-1.5",
+    ].join(" "),
+
+    formFieldInput: [
+      "bg-[hsl(228,14%,10%)]",
+      "border-2",
+      "border-[hsl(0,0%,100%,0.12)]",
+      "text-[hsl(210,40%,98%)]",
+      "focus:border-[hsl(239,84%,67%)]",
+      "focus:ring-2",
+      "focus:ring-[hsl(239,84%,67%,0.2)]",
+      "!placeholder-[hsl(215,20%,45%)]", // Visible placeholder
+      "transition-all",
+    ].join(" "),
+
+    // Primary button (Sign In, Continue, etc.)
+    formButtonPrimary: [
+      "bg-[hsl(239,84%,67%)]",
+      "hover:bg-[hsl(239,84%,57%)]",
+      "active:bg-[hsl(239,84%,47%)]",
+      "text-white",
+      "!font-semibold",
+      "shadow-lg",
+      "shadow-[hsl(239,84%,67%,0.3)]",
+      "hover:shadow-xl",
+      "hover:shadow-[hsl(239,84%,67%,0.4)]",
+      "transition-all",
+      "!h-11", // Taller button
+    ].join(" "),
+
+    // Links (Sign Up, Forgot Password, etc.)
+    footerActionLink: [
+      "text-[hsl(239,84%,67%)]",
+      "hover:text-[hsl(239,84%,77%)]",
+      "!font-medium",
+      "underline-offset-4",
+      "hover:underline",
+    ].join(" "),
+
+    // OTP Input - CRITICAL FIX
+    otpCodeFieldInput: [
+      "bg-[hsl(228,14%,10%)]",
+      "border-2",
+      "border-[hsl(0,0%,100%,0.2)]", // More visible border
+      "text-[hsl(210,40%,98%)]",
+      "!text-2xl", // Larger text
+      "!font-bold",
+      "focus:border-[hsl(239,84%,67%)]",
+      "focus:ring-2",
+      "focus:ring-[hsl(239,84%,67%,0.3)]",
+    ].join(" "),
+
+    // Alternative methods (Use another method, etc.)
+    alternativeMethodsBlockButton: [
+      "border-2",
+      "border-[hsl(0,0%,100%,0.12)]",
+      "text-[hsl(210,40%,98%)]",
+      "hover:bg-[hsl(var(--glass-hover))]",
+      "hover:border-[hsl(239,84%,67%,0.3)]",
+      "!font-medium",
+    ].join(" "),
+
+    // Action links and buttons
+    identityPreviewEditButton: [
+      "text-[hsl(239,84%,67%)]",
+      "hover:text-[hsl(239,84%,77%)]",
+    ].join(" "),
+
+    formFieldAction: [
+      "text-[hsl(239,84%,67%)]",
+      "hover:text-[hsl(239,84%,77%)]",
+      "!font-medium",
+    ].join(" "),
+
+    // User button (top right avatar)
+    userButtonPopoverCard: [
+      "bg-[hsl(228,14%,12%)]",
+      "border-2",
+      "border-[hsl(0,0%,100%,0.15)]",
+      "shadow-xl",
+    ].join(" "),
+
+    userButtonPopoverActionButton: [
+      "hover:bg-[hsl(var(--glass-hover))]",
+      "text-[hsl(210,40%,90%)]",
+    ].join(" "),
+
+    // Form field hints and errors
+    formFieldSuccessText: "text-[hsl(160,84%,50%)]",
+    formFieldErrorText: "text-[hsl(0,84%,65%)]",
+
+    // Divider
+    dividerLine: "bg-[hsl(0,0%,100%,0.1)]",
+    dividerText: "text-[hsl(215,20%,60%)]",
+  },
+  layout: {
+    // Logo positioning
+    logoPlacement: "inside" as const, // inside | outside | none
+
+    // Social buttons position
+    socialButtonsPlacement: "bottom" as const,
+
+    // Show Clerk branding
+    showOptionalFields: true,
+
+    // Terms and privacy links
+    termsPageUrl: "/terms",
+    privacyPageUrl: "/privacy",
   },
 };
 
 const App = () => (
-  <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} appearance={clerkAppearance}>
+  <ClerkProvider
+    publishableKey={CLERK_PUBLISHABLE_KEY}
+    appearance={clerkAppearance}
+    // Additional props for better UX
+    afterSignInUrl="/compliance"
+    afterSignUpUrl="/compliance"
+    signInUrl="/sign-in"
+    signUpUrl="/sign-up"
+  >
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
