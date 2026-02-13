@@ -4,18 +4,15 @@ import {
   User,
   Brain,
   Database,
-  Activity,
   LogOut,
   Trash2,
   Download,
-  CheckCircle2,
-  XCircle,
   Construction,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useUser, useClerk } from "@clerk/clerk-react";
-import { useApiHeaders } from "@/lib/api";
+import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
@@ -32,19 +29,31 @@ function DevBadge() {
 export default function SettingsPage() {
   const { user } = useUser();
   const { signOut } = useClerk();
-  const { apiGet } = useApiHeaders();
-  const [responseLength, setResponseLength] = useState("medium");
-  const [tone, setTone] = useState("formal");
-  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
+  const { data: prefs } = usePreferences();
+  const updatePrefs = useUpdatePreferences();
+
+  const [responseLength, setResponseLength] = useState(prefs?.response_length || "medium");
+  const [tone, setTone] = useState(prefs?.tone || "formal");
 
   useEffect(() => {
-    apiGet("/system/status")
-      .then(() => setBackendStatus("online"))
-      .catch(() => setBackendStatus("offline"));
-  }, []);
+    if (prefs) {
+      setResponseLength(prefs.response_length);
+      setTone(prefs.tone);
+    }
+  }, [prefs]);
 
-  const lengthOptions = ["short", "medium", "detailed"];
-  const toneOptions = ["formal", "analytical", "concise"];
+  const handleLengthChange = (val: "short" | "medium" | "detailed") => {
+    setResponseLength(val);
+    updatePrefs.mutate({ response_length: val });
+  };
+
+  const handleToneChange = (val: "formal" | "analytical" | "concise") => {
+    setTone(val);
+    updatePrefs.mutate({ tone: val });
+  };
+
+  const lengthOptions = ["short", "medium", "detailed"] as const;
+  const toneOptions = ["formal", "analytical", "concise"] as const;
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6 max-w-3xl">
@@ -91,7 +100,7 @@ export default function SettingsPage() {
             {lengthOptions.map((opt) => (
               <button
                 key={opt}
-                onClick={() => setResponseLength(opt)}
+                onClick={() => handleLengthChange(opt)}
                 className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all capitalize ${
                   responseLength === opt
                     ? "border-primary/40 bg-primary/10 text-primary"
@@ -109,7 +118,7 @@ export default function SettingsPage() {
             {toneOptions.map((opt) => (
               <button
                 key={opt}
-                onClick={() => setTone(opt)}
+                onClick={() => handleToneChange(opt)}
                 className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all capitalize ${
                   tone === opt
                     ? "border-primary/40 bg-primary/10 text-primary"
@@ -153,31 +162,6 @@ export default function SettingsPage() {
             <span className="text-sm text-foreground">Export Chat History</span>
           </div>
           <DevBadge />
-        </div>
-      </motion.div>
-
-      {/* System */}
-      <motion.div variants={item} className="glass-card p-6 space-y-3">
-        <div className="flex items-center gap-2 mb-2">
-          <Activity className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">System</h3>
-        </div>
-        <div className="flex justify-between items-center py-2 px-3 rounded-xl bg-[hsl(var(--glass))]">
-          <span className="text-sm text-muted-foreground">Backend Status</span>
-          <span className={`text-xs font-medium flex items-center gap-1.5 ${
-            backendStatus === "online" ? "text-success" : backendStatus === "offline" ? "text-destructive" : "text-muted-foreground"
-          }`}>
-            {backendStatus === "online" ? <CheckCircle2 className="w-3 h-3" /> : backendStatus === "offline" ? <XCircle className="w-3 h-3" /> : null}
-            {backendStatus === "checking" ? "Checking…" : backendStatus}
-          </span>
-        </div>
-        <div className="flex justify-between items-center py-2 px-3 rounded-xl bg-[hsl(var(--glass))]">
-          <span className="text-sm text-muted-foreground">API Base URL</span>
-          <span className="text-xs font-mono text-foreground">{import.meta.env.VITE_API_BASE_URL || "Not configured"}</span>
-        </div>
-        <div className="flex justify-between items-center py-2 px-3 rounded-xl bg-[hsl(var(--glass))]">
-          <span className="text-sm text-muted-foreground">Version</span>
-          <span className="text-xs font-mono text-primary">v1.0.0-beta</span>
         </div>
       </motion.div>
     </motion.div>

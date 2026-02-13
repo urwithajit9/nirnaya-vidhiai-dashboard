@@ -4,11 +4,12 @@ import { Zap } from "lucide-react";
 
 export default function SignInPage() {
   return (
-    <div className="min-h-screen mesh-gradient flex items-center justify-center p-4">
+    <div className="min-h-screen mesh-gradient flex items-center justify-center p-4 relative">
+      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-0" />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col items-center gap-8"
+        className="flex flex-col items-center gap-8 relative z-10"
       >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center glow-primary">
@@ -23,12 +24,6 @@ export default function SignInPage() {
           routing="path"
           path="/sign-in"
           signUpUrl="/sign-up"
-          appearance={{
-            elements: {
-              rootBox: "mx-auto",
-              card: "bg-[hsl(var(--glass))] backdrop-blur-md border border-[hsl(var(--glass-border))] shadow-2xl",
-            },
-          }}
         />
       </motion.div>
     </div>

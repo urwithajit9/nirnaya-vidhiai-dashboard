@@ -122,3 +122,17 @@
     @apply text-[hsl(var(--destructive))] glow-danger;
   }
 }
+
+/* Clerk modal visibility overrides */
+.cl-modalBackdrop {
+  backdrop-filter: blur(6px) !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
+}
+
+.cl-card {
+  z-index: 1000 !important;
+}
+
+.cl-rootBox {
+  z-index: 1000 !important;
+}
