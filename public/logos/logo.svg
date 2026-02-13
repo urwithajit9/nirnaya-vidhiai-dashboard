@@ -1,0 +1,63 @@
+<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:rgb(147,112,219);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgb(100,149,237);stop-opacity:1" />
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Background circle -->
+  <circle cx="200" cy="200" r="180" fill="url(#grad1)" opacity="0.1"/>
+  
+  <!-- Main icon - Scales of Justice with Tech Elements -->
+  <g transform="translate(200, 200)" filter="url(#glow)">
+    <!-- Base pillar -->
+    <rect x="-10" y="60" width="20" height="100" fill="url(#grad1)" rx="3"/>
+    
+    <!-- Horizontal beam -->
+    <rect x="-120" y="30" width="240" height="16" fill="url(#grad1)" rx="8"/>
+    
+    <!-- Left scale -->
+    <g>
+      <line x1="-90" y1="38" x2="-90" y2="80" stroke="url(#grad1)" stroke-width="3"/>
+      <ellipse cx="-90" cy="90" rx="40" ry="15" fill="none" stroke="url(#grad1)" stroke-width="3"/>
+      <!-- Binary code on scale -->
+      <text x="-90" y="95" font-family="monospace" font-size="10" fill="url(#grad1)" text-anchor="middle">101</text>
+    </g>
+    
+    <!-- Right scale -->
+    <g>
+      <line x1="90" y1="38" x2="90" y2="80" stroke="url(#grad1)" stroke-width="3"/>
+      <ellipse cx="90" cy="90" rx="40" ry="15" fill="none" stroke="url(#grad1)" stroke-width="3"/>
+      <!-- HS Code on scale -->
+      <text x="90" y="95" font-family="monospace" font-size="10" fill="url(#grad1)" text-anchor="middle">HS</text>
+    </g>
+    
+    <!-- Central pivot point -->
+    <circle cx="0" cy="38" r="12" fill="url(#grad1)"/>
+    
+    <!-- AI neural network nodes -->
+    <circle cx="-60" cy="-40" r="6" fill="url(#grad1)" opacity="0.8"/>
+    <circle cx="0" cy="-60" r="6" fill="url(#grad1)" opacity="0.8"/>
+    <circle cx="60" cy="-40" r="6" fill="url(#grad1)" opacity="0.8"/>
+    
+    <!-- Connection lines -->
+    <line x1="-60" y1="-40" x2="0" y2="-60" stroke="url(#grad1)" stroke-width="2" opacity="0.6"/>
+    <line x1="0" y1="-60" x2="60" y2="-40" stroke="url(#grad1)" stroke-width="2" opacity="0.6"/>
+    <line x1="-60" y1="-40" x2="0" y2="38" stroke="url(#grad1)" stroke-width="2" opacity="0.4"/>
+    <line x1="60" y1="-40" x2="0" y2="38" stroke="url(#grad1)" stroke-width="2" opacity="0.4"/>
+  </g>
+  
+  <!-- Orbiting particles for AI effect -->
+  <circle cx="80" cy="80" r="4" fill="#9370DB" opacity="0.6"/>
+  <circle cx="320" cy="120" r="4" fill="#6495ED" opacity="0.6"/>
+  <circle cx="100" cy="320" r="4" fill="#9370DB" opacity="0.6"/>
+  <circle cx="300" cy="300" r="4" fill="#6495ED" opacity="0.6"/>
+</svg>
