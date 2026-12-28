@@ -2,13 +2,12 @@ import { Link } from "react-router-dom";
 import { Zap } from "lucide-react";
 import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
 import { Button } from "@/components/ui/button";
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
 const navLinks = [
   { label: "Home", to: "/" },
   { label: "Chat", to: "/chat" },
   { label: "HS Code Explorer", to: "/hs-explorer" },
-  { label: "Upload", to: "/vault" },
-  { label: "Settings", to: "/settings" },
 ];
 
 export function LandingNavbar() {
@@ -20,8 +19,8 @@ export function LandingNavbar() {
             <Zap className="w-4 h-4 text-primary-foreground" />
           </div>
           <div>
-            <span className="text-sm font-bold text-foreground">Nirnaya</span>
-            <span className="text-[10px] text-muted-foreground ml-1.5">Vidhi-AI</span>
+            <span className="text-sm font-bold text-foreground">{APP_NAME}</span>
+            <span className="text-[10px] text-muted-foreground ml-1.5">{APP_TAGLINE}</span>
           </div>
         </Link>
 
@@ -40,7 +39,7 @@ export function LandingNavbar() {
         <div className="flex items-center gap-3">
           <SignedIn>
             <Button asChild variant="outline" size="sm" className="rounded-xl border-primary/30 text-primary hover:bg-primary/10 text-xs">
-              <Link to="/compliance">Dashboard</Link>
+              <Link to="/hs-explorer">Dashboard</Link>
             </Button>
             <UserButton appearance={{ elements: { avatarBox: "w-8 h-8 rounded-full border border-primary/30" } }} />
           </SignedIn>

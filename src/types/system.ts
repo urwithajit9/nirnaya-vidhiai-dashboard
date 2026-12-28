@@ -1,30 +1,32 @@
 export interface SystemStatus {
-  circulars_last_updated: string;
-  hs_data_last_updated: string;
-  vector_index_size: number;
-  modal_workers_online: boolean;
+  status: "ok" | "degraded";
+  database: "ok" | "unavailable";
+  documents?: number;
+  passages?: number;
+  latest_document_date?: string | null;
+  hs_codes?: number;
+  hs_data_last_updated?: string | null;
 }
 
-export type ContextFilter = "global" | "user" | "all";
+export interface Source {
+  id: string;
+  content: string;
+  doc_level: string;
+  metadata: {
+    title?: string;
+    number?: string;
+    date?: string;
+    file?: string;
+    page?: number;
+  } | null;
+  distance: number;
+}
 
 export interface AskRequest {
   query: string;
-  top_k: number;
-  context_filter: ContextFilter;
-  hs_code?: string;
 }
 
 export interface AskResponse {
   answer: string;
-  citations: Array<{
-    circular_id: string;
-    title: string;
-    snippet: string;
-    pdf_url: string;
-  }>;
-  chunks: Array<{
-    document_id: string;
-    chunk_text: string;
-    similarity: number;
-  }>;
+  sources: Source[];
 }

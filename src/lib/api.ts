@@ -2,6 +2,13 @@ import { useAuth } from "@clerk/clerk-react";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
+async function throwIfFailed(res: Response) {
+  if (res.ok) return;
+  if (res.status === 401) throw new Error("Authentication required. Please sign in.");
+  const body = await res.json().catch(() => null);
+  throw new Error(body?.detail ?? `Server error (${res.status}). Please try again.`);
+}
+
 export function useApiHeaders() {
   const { getToken } = useAuth();
 
@@ -15,9 +22,7 @@ export function useApiHeaders() {
 
   const apiGet = async <T>(path: string): Promise<T> => {
     const res = await fetch(`${BASE_URL}/api/v1${path}`, { headers: await getHeaders() });
-    if (res.status === 401) throw new Error("Authentication required. Please sign in.");
-    if (res.status === 403) throw new Error("Access denied. You don't have permission.");
-    if (!res.ok) throw new Error(`Server error (${res.status}). Please try again.`);
+    await throwIfFailed(res);
     return res.json();
   };
 
@@ -27,9 +32,7 @@ export function useApiHeaders() {
       headers: await getHeaders(),
       body: JSON.stringify(body),
     });
-    if (res.status === 401) throw new Error("Authentication required. Please sign in.");
-    if (res.status === 403) throw new Error("Access denied. You don't have permission.");
-    if (!res.ok) throw new Error(`Server error (${res.status}). Please try again.`);
+    await throwIfFailed(res);
     return res.json();
   };
 
@@ -40,9 +43,7 @@ export function useApiHeaders() {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,
     });
-    if (res.status === 401) throw new Error("Authentication required. Please sign in.");
-    if (res.status === 403) throw new Error("Access denied. You don't have permission.");
-    if (!res.ok) throw new Error(`Server error (${res.status}). Please try again.`);
+    await throwIfFailed(res);
     return res.json();
   };
 

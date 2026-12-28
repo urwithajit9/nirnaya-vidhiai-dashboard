@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/clerk-react";
 import { motion } from "framer-motion";
 import { Zap } from "lucide-react";
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
 export default function SignInPage() {
   return (
@@ -16,8 +17,8 @@ export default function SignInPage() {
             <Zap className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Nirnaya</h1>
-            <p className="text-xs text-muted-foreground">powered by Vidhi-AI</p>
+            <h1 className="text-xl font-bold text-foreground">{APP_NAME}</h1>
+            <p className="text-xs text-muted-foreground">{APP_TAGLINE}</p>
           </div>
         </div>
         <SignIn

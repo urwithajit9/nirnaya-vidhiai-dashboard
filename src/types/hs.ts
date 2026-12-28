@@ -1,80 +1,49 @@
-export interface HSDuties {
-  bcd: number;
-  igst: number;
-  sws: number;
-}
+import type { Source } from "./system";
 
-export type PolicyStatus = "free" | "restricted" | "prohibited";
+export type ScheduleType = "import" | "export";
 
 export interface HSPrediction {
   hs_code: string;
   description: string;
-  confidence: number;
-  duties: HSDuties;
-  policy_status: PolicyStatus;
-  explainability?: string[]; // Optional bullet points explaining the classification
-}
-
-export interface HSPredictRequest {
-  description: string;
-  schedule_type: "import" | "export";
-  country?: string;
+  /** Wording of the parent headings followed by the description. */
+  path: string;
+  chapter: number;
+  policy: string | null;
+  policy_conditions: string | null;
+  /** Similarity ranking score. It is not a probability. */
+  score: number;
 }
 
 export interface HSPredictResponse {
   predictions: HSPrediction[];
-  last_updated: string;
+  /** The AI's reasoning for the first prediction. */
+  explanation: string | null;
 }
 
-export interface HSSearchRequest {
-  query: string;
-  schedule_type: "import" | "export";
-  country?: string;
-}
-
-export interface HSSearchResult {
+export interface HSCode {
   hs_code: string;
   description: string;
+  policy: string | null;
 }
 
 export interface HSSearchResponse {
-  results: HSSearchResult[];
-  ai_summary?: string;
-}
-
-export interface HSAnalyzeRequest {
-  hs_code: string;
+  results: HSCode[];
+  ai_summary: string | null;
 }
 
 export interface HSAnalyzeResponse {
-  ai_analysis: string;
   hs_code: string;
-}
-
-export interface HSAskSource {
-  id: string;
-  content: string;
-  doc_level: string;
-  metadata: any | null;
-  distance: number;
-}
-
-export interface HSAskRequest {
-  question: string;
+  ai_explanation: string;
+  sources: Source[];
 }
 
 export interface HSAskResponse {
   answer: string;
-  sources: HSAskSource[];
-}
-
-export interface HSChapterCode {
-  hs_code: string;
-  description: string;
+  sources: Source[];
 }
 
 export interface HSChapterResponse {
-  overview: string;
-  codes: HSChapterCode[];
-  chapter_number: number;
+  chapter: number;
+  overview: string | null;
+  codes: HSCode[];
 }

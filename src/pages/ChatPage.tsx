@@ -1,22 +1,22 @@
 import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Send, FileText, Globe, User, Layers, ExternalLink, AlertCircle, Loader2 } from "lucide-react";
+import { Send, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApiHeaders } from "@/lib/api";
-import type { ContextFilter } from "@/types/system";
+import { SourceList } from "@/components/SourceList";
+import type { AskRequest, AskResponse, Source } from "@/types/system";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
-  citations?: Array<{ circular_id: string; title: string; snippet: string }>;
+  sources?: Source[];
 }
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } };
 const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
 
 export default function ChatPage() {
-  const [contextFilter, setContextFilter] = useState<ContextFilter>("all");
   const [showSources, setShowSources] = useState(true);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -29,12 +29,6 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const filters: Array<{ value: ContextFilter; label: string; icon: typeof Globe }> = [
-    { value: "global", label: "Global", icon: Globe },
-    { value: "user", label: "My Docs", icon: User },
-    { value: "all", label: "Both", icon: Layers },
-  ];
-
   const handleSend = async () => {
     const query = input.trim();
     if (!query || loading) return;
@@ -45,26 +39,20 @@ export default function ChatPage() {
     setLoading(true);
 
     try {
-      const res = await apiPost<{
-        answer: string;
-        citations?: Array<{ circular_id: string; title: string; snippet: string }>;
-      }>("/ask", {
-        query: query,
-        context_filter: contextFilter,
-      });
+      const res = await apiPost<AskResponse>("/ask", { query } satisfies AskRequest);
 
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: res.answer, citations: res.citations },
+        { role: "assistant", content: res.answer, sources: res.sources },
       ]);
-    } catch (err: any) {
-      setError(err.message || "Failed to get response. Please try again.");
+    } catch (err) {
+      setError((err as Error).message || "Failed to get response. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const lastAssistantWithCitations = [...messages].reverse().find((m) => m.role === "assistant" && m.citations?.length);
+  const latestSources = [...messages].reverse().find((m) => m.sources?.length)?.sources;
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="flex gap-6 h-[calc(100vh-8rem)]">
@@ -72,25 +60,7 @@ export default function ChatPage() {
       <div className="flex-1 flex flex-col min-w-0">
         <motion.div variants={item} className="mb-4">
           <h2 className="text-2xl font-bold text-foreground">RAG Chat</h2>
-          <p className="text-muted-foreground text-sm mt-1">Multi-context trade intelligence search</p>
-        </motion.div>
-
-        {/* Context Filter */}
-        <motion.div variants={item} className="flex gap-2 mb-4">
-          {filters.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setContextFilter(f.value)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition-all border ${
-                contextFilter === f.value
-                  ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-[hsl(var(--glass-border))] text-muted-foreground hover:bg-[hsl(var(--glass-hover))]"
-              }`}
-            >
-              <f.icon className="w-3.5 h-3.5" />
-              {f.label}
-            </button>
-          ))}
+          <p className="text-muted-foreground text-sm mt-1">Answers from the Foreign Trade Policy, Customs Manual and DGFT notices</p>
         </motion.div>
 
         {/* Messages */}
@@ -101,7 +71,7 @@ export default function ChatPage() {
                 <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
                   <Send className="w-8 h-8 text-primary/30" />
                 </div>
-                <p className="text-muted-foreground text-sm">Ask a question about trade policies, duties, or regulations</p>
+                <p className="text-muted-foreground text-sm">Ask a question about trade policies or regulations</p>
               </div>
             </div>
           )}
@@ -119,17 +89,12 @@ export default function ChatPage() {
                   : "glass-card text-foreground"
               }`}>
                 <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
-                {msg.citations && msg.citations.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-[hsl(var(--glass-border))] space-y-2">
-                    {msg.citations.map((c) => (
-                      <div key={c.circular_id} className="flex items-start gap-2 text-xs">
-                        <FileText className="w-3 h-3 text-primary mt-0.5 shrink-0" />
-                        <span className="text-muted-foreground">
-                          <span className="font-mono text-primary">{c.circular_id}</span> — {c.title}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                {msg.sources && msg.sources.length > 0 && (
+                  // The side panel is hidden on smaller screens.
+                  <details className="mt-3 pt-3 border-t border-[hsl(var(--glass-border))] xl:hidden">
+                    <summary className="text-xs text-primary cursor-pointer mb-2">Sources ({msg.sources.length})</summary>
+                    <SourceList sources={msg.sources} />
+                  </details>
                 )}
               </div>
             </motion.div>
@@ -159,7 +124,8 @@ export default function ChatPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
-            placeholder="Ask about trade policies, duties, regulations..."
+            maxLength={1000}
+            placeholder="Ask about trade policies and regulations..."
             className="bg-transparent border-0 focus-visible:ring-0 text-sm"
             disabled={loading}
           />
@@ -184,21 +150,10 @@ export default function ChatPage() {
             <h3 className="text-sm font-semibold text-foreground">Sources</h3>
             <button onClick={() => setShowSources(false)} className="text-xs text-muted-foreground hover:text-foreground">Hide</button>
           </div>
-          {lastAssistantWithCitations ? (
-            <div className="space-y-3">
-              {lastAssistantWithCitations.citations!.map((c) => (
-                <div key={c.circular_id} className="p-3 rounded-xl bg-[hsl(var(--glass))] border border-[hsl(var(--glass-border))]">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-mono text-primary">{c.circular_id}</span>
-                    <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                  </div>
-                  <p className="text-xs font-medium text-foreground mb-1">{c.title}</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{c.snippet}</p>
-                </div>
-              ))}
-            </div>
+          {latestSources ? (
+            <SourceList sources={latestSources} />
           ) : (
-            <p className="text-xs text-muted-foreground">Sources will appear here after you receive a response with citations.</p>
+            <p className="text-xs text-muted-foreground">Sources will appear here after you receive an answer.</p>
           )}
         </motion.div>
       )}

@@ -1,4 +1,5 @@
 import { Zap } from "lucide-react";
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
 export function LandingFooter() {
   return (
@@ -9,7 +10,7 @@ export function LandingFooter() {
             <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
               <Zap className="w-3.5 h-3.5 text-primary" />
             </div>
-            <span className="text-sm font-semibold text-foreground">Nirnaya <span className="text-muted-foreground font-normal">powered by Vidhi-AI</span></span>
+            <span className="text-sm font-semibold text-foreground">{APP_NAME} <span className="text-muted-foreground font-normal">{APP_TAGLINE}</span></span>
           </div>
           <div className="flex items-center gap-6 text-xs text-muted-foreground">
             <span className="hover:text-foreground cursor-pointer transition-colors">About</span>
@@ -19,7 +20,7 @@ export function LandingFooter() {
           </div>
         </div>
         <p className="text-center text-xs text-muted-foreground/60 mt-8">
-          © {new Date().getFullYear()} Vidhi-AI. All rights reserved. Nirnaya is an AI assistant — always verify critical compliance decisions with certified professionals.
+          © {new Date().getFullYear()} {APP_NAME}. All rights reserved. {APP_NAME} is an AI assistant — always verify critical compliance decisions with certified professionals.
         </p>
       </div>
     </footer>

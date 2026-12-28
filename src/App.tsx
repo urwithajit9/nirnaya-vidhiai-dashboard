@@ -11,13 +11,9 @@ import {
 } from "@clerk/clerk-react";
 import { DashboardLayout } from "./components/DashboardLayout";
 import LandingPage from "./pages/LandingPage";
-import CompliancePage from "./pages/CompliancePage";
 import HSExplorerPage from "./pages/HSExplorerPage";
-import VaultPage from "./pages/VaultPage";
 import ChatPage from "./pages/ChatPage";
-import HistoryPage from "./pages/HistoryPage";
 import SystemStatusPage from "./pages/SystemStatusPage";
-import SettingsPage from "./pages/SettingsPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import NotFound from "./pages/NotFound";
@@ -227,10 +223,6 @@ const clerkAppearance = {
 
     // Show Clerk branding
     showOptionalFields: true,
-
-    // Terms and privacy links
-    termsPageUrl: "/terms",
-    privacyPageUrl: "/privacy",
   },
 };
 
@@ -239,8 +231,8 @@ const App = () => (
     publishableKey={CLERK_PUBLISHABLE_KEY}
     appearance={clerkAppearance}
     // Additional props for better UX
-    afterSignInUrl="/compliance"
-    afterSignUpUrl="/compliance"
+    afterSignInUrl="/hs-explorer"
+    afterSignUpUrl="/hs-explorer"
     signInUrl="/sign-in"
     signUpUrl="/sign-up"
   >
@@ -256,7 +248,8 @@ const App = () => (
               <Route path="/sign-in/*" element={<SignInPage />} />
               <Route path="/sign-up/*" element={<SignUpPage />} />
 
-              {/* Protected dashboard routes */}
+              {/* Protected dashboard routes. Compliance, vault, history and settings
+                  pages stay unrouted until their backends exist. */}
               <Route
                 element={
                   <>
@@ -269,13 +262,9 @@ const App = () => (
                   </>
                 }
               >
-                <Route path="/compliance" element={<CompliancePage />} />
                 <Route path="/hs-explorer" element={<HSExplorerPage />} />
-                <Route path="/vault" element={<VaultPage />} />
                 <Route path="/chat" element={<ChatPage />} />
-                <Route path="/history" element={<HistoryPage />} />
                 <Route path="/system" element={<SystemStatusPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

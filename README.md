@@ -1,6 +1,5 @@
-# Nirnaya Compliance Platform
+# Nirnayo Compliance Platform
 
-### *Powered by Vidhi-AI*
 **AI-Driven Trade Compliance & HS Code Intelligence System**
 
 ![Version](https://img.shields.io/badge/version-1.0.0--beta-blue)
@@ -27,7 +26,7 @@
 
 ## 🎯 Overview
 
-**Nirnaya** is an enterprise-grade, AI-powered compliance intelligence platform designed specifically for international trade, customs clearance, and regulatory compliance workflows. It combines:
+**Nirnayo** is an enterprise-grade, AI-powered compliance intelligence platform designed specifically for international trade, customs clearance, and regulatory compliance workflows. It combines:
 
 - **RAG (Retrieval-Augmented Generation)** for context-aware regulatory Q&A
 - **ML-powered HS Code Classification** with confidence scoring
@@ -102,7 +101,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
                             │ REST API (JWT Auth)
                             ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                    Backend API Layer (FastAPI)               │
+│                    Backend API Layer (Django)                │
 │                                                              │
 │  ┌────────────────────────────────────────────────────────┐│
 │  │  Auth Middleware (Clerk JWT Verification)              ││
@@ -123,8 +122,8 @@ The platform serves **importers, exporters, customs brokers, compliance officers
             ▼               ▼               ▼
 ┌──────────────────┐ ┌─────────────┐ ┌─────────────────┐
 │  Vector Database │ │  PostgreSQL │ │  LLM Service    │
-│  (Embeddings)    │ │  (Metadata) │ │  (Claude/GPT)   │
-│  - FAISS/Qdrant  │ │             │ │                 │
+│  (Embeddings)    │ │  (Metadata) │ │  (Qwen2.5-3B)   │
+│  - pgvector      │ │             │ │                 │
 └──────────────────┘ └─────────────┘ └─────────────────┘
             │               │
             ▼               ▼
@@ -151,7 +150,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - **Lucide React** - Icon System
 
 ### **Backend** (To be integrated)
-- **FastAPI** - REST API Framework
+- **Django + Django REST Framework** - REST API
 - **Python 3.11+**
 - **Pydantic v2** - Request/Response Validation
 - **SQLAlchemy** - ORM
@@ -161,9 +160,9 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 
 ### **AI/ML Stack**
 - **LangChain** - RAG Pipeline Orchestration
-- **OpenAI API / Anthropic Claude API** - LLM Services
+- **Qwen2.5-3B-Instruct on Modal (vLLM)** - LLM service
 - **Sentence Transformers** - Embedding Generation
-- **FAISS / Qdrant** - Vector Database
+- **PostgreSQL + pgvector** - Vector Database
 - **Modal** - Serverless GPU Compute (for OCR, Embeddings)
 - **PyPDF2 / Unstructured** - Document Parsing
 - **pytesseract** - OCR Engine
@@ -181,7 +180,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 ## 📁 Project Structure
 
 ```
-nirnaya-compliance-platform/
+nirnaya-vidhiai-dashboard/
 ├── src/
 │   ├── components/          # Reusable UI components
 │   │   ├── ui/             # Shadcn components
@@ -254,7 +253,7 @@ nirnaya-compliance-platform/
 ```bash
 # Clone repository
 git clone <repository-url>
-cd nirnaya-compliance-platform
+cd nirnaya-vidhiai-dashboard
 
 # Install dependencies
 npm install
@@ -275,7 +274,7 @@ Create a `.env` file in the project root:
 VITE_CLERK_PUBLISHABLE_KEY=pk_test_xxx
 
 # Backend API
-VITE_API_BASE_URL=https://api.nirnaya.io
+VITE_API_BASE_URL=https://api.nirnayo.in
 
 # Optional: Feature Flags
 VITE_ENABLE_COMPLIANCE_ANALYSIS=true
@@ -288,7 +287,7 @@ VITE_ENABLE_HS_EXPLORER=true
 # Start dev server with hot reload
 npm run dev
 
-# Open http://localhost:5173
+# Open http://localhost:8080
 ```
 
 ### Build for Production
@@ -455,9 +454,9 @@ Upload and manage compliance documents:
 - [ ] Error handling and loading states
 
 ### **Phase 2: Backend Integration**
-- [ ] FastAPI backend deployment
-- [ ] Vector database setup (FAISS/Qdrant)
-- [ ] LLM integration (Claude/GPT)
+- [ ] Django backend deployment
+- [x] Vector database setup (pgvector)
+- [x] LLM integration (Qwen2.5-3B)
 - [ ] Document processing pipeline
 - [ ] HS Code prediction model
 - [ ] Compliance analysis engine
@@ -505,7 +504,7 @@ Upload and manage compliance documents:
 
 Proprietary - All Rights Reserved
 
-© 2024 Nirnaya Compliance Platform. This software and associated documentation files are proprietary and confidential.
+© 2024 Nirnayo Compliance Platform. This software and associated documentation files are proprietary and confidential.
 
 ---
 
@@ -521,8 +520,7 @@ Proprietary - All Rights Reserved
 ## 📧 Support
 
 For technical support or queries:
-- Email: support@nirnaya.io
-- Documentation: [docs.nirnaya.io](https://docs.nirnaya.io)
+- Website: [nirnayo.in](https://nirnayo.in)
 
 ---
 
