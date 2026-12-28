@@ -10,93 +10,73 @@ import {
   MessageSquare,
   BookOpen,
 } from "lucide-react";
-import { useAuth } from "@clerk/clerk-react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import type { HSPrediction, PolicyStatus, HSPredictRequest } from "@/types/hs";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+import { SourceList } from "@/components/SourceList";
+import { useApiHeaders } from "@/lib/api";
+import type {
+  HSAnalyzeResponse,
+  HSAskResponse,
+  HSChapterResponse,
+  HSPredictResponse,
+  HSSearchResponse,
+  ScheduleType,
+} from "@/types/hs";
 
 type Mode = "predict" | "search" | "ask" | "chapter";
-type TradeFlow = "import" | "export";
 
-const policyConfig: Record<
-  PolicyStatus,
-  { color: string; icon: typeof TrendingUp; label: string }
-> = {
-  free: {
-    color: "text-success border-success/30 bg-success/10",
-    icon: TrendingUp,
-    label: "Free",
-  },
-  restricted: {
+const FLOW_OPTIONS = [
+  { value: "import", label: "Import" },
+  { value: "export", label: "Export" },
+];
+
+function PolicyBadge({ policy }: { policy: string | null }) {
+  // An unknown policy must never look like "Free".
+  const styles: Record<string, { color: string; icon: typeof TrendingUp }> = {
+    free: { color: "text-success border-success/30 bg-success/10", icon: TrendingUp },
+    prohibited: { color: "text-destructive border-destructive/30 bg-destructive/10", icon: Ban },
+  };
+  const { color, icon: Icon } = styles[policy?.toLowerCase() ?? ""] ?? {
     color: "text-warning border-warning/30 bg-warning/10",
     icon: AlertTriangle,
-    label: "Restricted",
-  },
-  prohibited: {
-    color: "text-destructive border-destructive/30 bg-destructive/10",
-    icon: Ban,
-    label: "Prohibited",
-  },
-};
+  };
+  return (
+    <Badge variant="outline" className={`mt-2 ${color}`}>
+      <Icon className="w-3 h-3 mr-1" />
+      {policy ?? "Policy not recorded"}
+    </Badge>
+  );
+}
 
 export default function HSExplorerPage() {
-  const { getToken } = useAuth();
+  const { apiGet, apiPost } = useApiHeaders();
 
   const [mode, setMode] = useState<Mode>("predict");
 
   const [description, setDescription] = useState("");
-  const [flow, setFlow] = useState<TradeFlow>("import");
-  const [country, setCountry] = useState("CN");
+  const [flow, setFlow] = useState<ScheduleType>("import");
 
   const [query, setQuery] = useState("");
   const [chapter, setChapter] = useState(85);
 
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [analysisMap, setAnalysisMap] = useState<Record<string, string>>({});
+  const [analysisMap, setAnalysisMap] = useState<Record<string, HSAnalyzeResponse>>({});
 
   useEffect(() => {
     setExpanded(null);
     setAnalysisMap({});
   }, [mode]);
 
-  async function authedFetch(path: string, options: RequestInit = {}) {
-    const token = await getToken();
-    if (!token) throw new Error("Authentication required");
-
-    const res = await fetch(`${API_BASE}/api/v1/hs/${path}`, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => null);
-      throw new Error(err?.detail || "Request failed");
-    }
-
-    return res.json();
-  }
-
   /* ===================== PREDICT ===================== */
 
   const predictMutation = useMutation({
-    mutationFn: async () => {
-      const payload: HSPredictRequest = {
-        description,
-        schedule_type: flow,
-        country,
-      };
-
-      return authedFetch("predict/", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
+    mutationFn: () =>
+      apiPost<HSPredictResponse>("/hs/predict/", { description, schedule_type: flow }),
+    onSuccess: () => {
+      setExpanded(null);
+      setAnalysisMap({});
     },
   });
 
@@ -104,38 +84,25 @@ export default function HSExplorerPage() {
 
   const searchMutation = useMutation({
     mutationFn: () =>
-      authedFetch("search/", {
-        method: "POST",
-        body: JSON.stringify({
-          query,
-          schedule_type: flow,
-          country,
-        }),
-      }),
+      apiPost<HSSearchResponse>("/hs/search/", { query, schedule_type: flow }),
   });
 
   /* ===================== ASK ===================== */
 
   const askMutation = useMutation({
     mutationFn: () =>
-      authedFetch("ask/", {
-        method: "POST",
-        body: JSON.stringify({ question: query }),
-      }),
+      apiPost<HSAskResponse>("/hs/ask/", { question: query, schedule_type: flow }),
   });
 
   /* ===================== ANALYZE ===================== */
 
   const analyzeMutation = useMutation({
     mutationFn: (hs_code: string) =>
-      authedFetch("analyze/", {
-        method: "POST",
-        body: JSON.stringify({ hs_code }),
-      }),
+      apiPost<HSAnalyzeResponse>("/hs/analyze/", { hs_code, schedule_type: flow }),
     onSuccess: (data, hs_code) => {
       setAnalysisMap((prev) => ({
         ...prev,
-        [hs_code]: data.ai_analysis,
+        [hs_code]: data,
       }));
     },
   });
@@ -143,14 +110,19 @@ export default function HSExplorerPage() {
   /* ===================== CHAPTER ===================== */
 
   const chapterMutation = useMutation({
-    mutationFn: () => authedFetch(`chapter/${chapter}/`),
+    mutationFn: () => apiGet<HSChapterResponse>(`/hs/chapter/${chapter}/?schedule_type=${flow}`),
   });
 
   /* ===================== SAFE DATA ===================== */
 
-  const predictions: HSPrediction[] = Array.isArray(predictMutation.data)
-    ? predictMutation.data
-    : (predictMutation.data?.predictions ?? []);
+  const predictions = predictMutation.data?.predictions ?? [];
+
+  // Results belong to one schedule, so clear them when the direction changes.
+  const changeFlow = (value: string) => {
+    setFlow(value as ScheduleType);
+    [predictMutation, searchMutation, askMutation, analyzeMutation, chapterMutation].forEach((m) => m.reset());
+    setAnalysisMap({});
+  };
 
   return (
     <motion.div
@@ -203,26 +175,12 @@ export default function HSExplorerPage() {
             rows={4}
           />
 
-          <div className="flex gap-4">
-            <SelectBox
-              value={flow}
-              onChange={(v) => setFlow(v as TradeFlow)}
-              options={[
-                { value: "import", label: "Import" },
-                { value: "export", label: "Export" },
-              ]}
-            />
-
-            <SelectBox
-              value={country}
-              onChange={(v) => setCountry(v)}
-              options={[
-                { value: "CN", label: "China" },
-                { value: "US", label: "United States" },
-                { value: "DE", label: "Germany" },
-              ]}
-            />
-          </div>
+          <SelectBox
+            label="Trade direction"
+            value={flow}
+            onChange={changeFlow}
+            options={FLOW_OPTIONS}
+          />
 
           <Button
             onClick={() => predictMutation.mutate()}
@@ -240,8 +198,7 @@ export default function HSExplorerPage() {
           )}
 
           {predictions.slice(0, 5).map((pred, idx) => {
-            const status = pred.policy_status?.toLowerCase() as PolicyStatus;
-            const pc = policyConfig[status] ?? policyConfig.free;
+            const analysis = analysisMap[pred.hs_code];
             const isOpen = expanded === pred.hs_code;
 
             return (
@@ -254,15 +211,12 @@ export default function HSExplorerPage() {
                     <div className="font-mono font-bold text-primary">
                       #{idx + 1} {pred.hs_code}
                     </div>
-                    <p className="text-sm mt-1">{pred.description}</p>
-                    <Badge variant="outline" className={`mt-2 ${pc.color}`}>
-                      <pc.icon className="w-3 h-3 mr-1" />
-                      {pc.label}
-                    </Badge>
+                    <p className="text-sm mt-1">{pred.path}</p>
+                    <PolicyBadge policy={pred.policy} />
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <div className="font-semibold">
-                      {Math.round(pred.confidence * 100)}%
+                    <div className="text-xs text-muted-foreground whitespace-nowrap">
+                      Similarity {pred.score.toFixed(2)}
                     </div>
                     <ChevronDown
                       className={`w-4 h-4 transition-transform ${
@@ -274,24 +228,23 @@ export default function HSExplorerPage() {
 
                 {isOpen && (
                   <div className="p-4 border-t space-y-3">
-                    {/* Duties */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <DutyBox label="BCD" value={pred.duties.bcd} />
-                      <DutyBox label="IGST" value={pred.duties.igst} />
-                      <DutyBox label="SWS" value={pred.duties.sws} />
-                    </div>
+                    {pred.policy_conditions && (
+                      <div className="glass-card p-3 bg-muted/30">
+                        <h5 className="text-xs font-semibold text-muted-foreground mb-2">
+                          Policy conditions
+                        </h5>
+                        <p className="text-sm">{pred.policy_conditions}</p>
+                      </div>
+                    )}
 
-                    {/* Explainability */}
-                    {pred.explainability && pred.explainability.length > 0 && (
+                    {idx === 0 && predictMutation.data?.explanation && (
                       <div className="glass-card p-3 bg-muted/30">
                         <h5 className="text-xs font-semibold text-muted-foreground mb-2">
                           Why this code?
                         </h5>
-                        <ul className="list-disc list-inside text-sm space-y-1">
-                          {pred.explainability.map((item, i) => (
-                            <li key={i}>{item}</li>
-                          ))}
-                        </ul>
+                        <p className="text-sm whitespace-pre-wrap">
+                          {predictMutation.data.explanation}
+                        </p>
                       </div>
                     )}
 
@@ -304,14 +257,18 @@ export default function HSExplorerPage() {
                     >
                       {analyzeMutation.isPending
                         ? "Analyzing..."
-                        : analysisMap[pred.hs_code]
+                        : analysis
                           ? "Refresh AI Analysis"
                           : "Deep AI Analysis"}
                     </Button>
 
+                    {analyzeMutation.error && (
+                      <ErrorBlock message={(analyzeMutation.error as Error).message} />
+                    )}
+
                     {/* Loading state for analysis */}
                     {analyzeMutation.isPending &&
-                      !analysisMap[pred.hs_code] && (
+                      !analysis && (
                         <div className="glass-card p-4 bg-muted/30 flex items-center gap-3">
                           <div className="w-5 h-5 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
                           <span className="text-sm text-muted-foreground">
@@ -321,14 +278,19 @@ export default function HSExplorerPage() {
                       )}
 
                     {/* Analysis Result (Cached) */}
-                    {analysisMap[pred.hs_code] && (
+                    {analysis && (
                       <div className="glass-card p-4 bg-primary/5">
                         <h5 className="text-xs font-semibold text-primary mb-2">
                           AI Analysis
                         </h5>
                         <div className="text-sm whitespace-pre-wrap">
-                          {analysisMap[pred.hs_code]}
+                          {analysis.ai_explanation}
                         </div>
+                        {analysis.sources.length > 0 && (
+                          <div className="mt-4">
+                            <SourceList sources={analysis.sources} />
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -337,9 +299,8 @@ export default function HSExplorerPage() {
             );
           })}
 
-          {predictions.length === 0 &&
-            !predictMutation.isPending &&
-            description.length >= 5 && (
+          {predictMutation.isSuccess &&
+            predictions.length === 0 && (
               <div className="text-center text-muted-foreground py-8">
                 No predictions found. Try a different description.
               </div>
@@ -358,26 +319,12 @@ export default function HSExplorerPage() {
             rows={3}
           />
 
-          <div className="flex gap-4">
-            <SelectBox
-              value={flow}
-              onChange={(v) => setFlow(v as TradeFlow)}
-              options={[
-                { value: "import", label: "Import" },
-                { value: "export", label: "Export" },
-              ]}
-            />
-
-            <SelectBox
-              value={country}
-              onChange={(v) => setCountry(v)}
-              options={[
-                { value: "CN", label: "China" },
-                { value: "US", label: "United States" },
-                { value: "DE", label: "Germany" },
-              ]}
-            />
-          </div>
+          <SelectBox
+            label="Trade direction"
+            value={flow}
+            onChange={changeFlow}
+            options={FLOW_OPTIONS}
+          />
 
           <Button
             onClick={() => searchMutation.mutate()}
@@ -416,10 +363,11 @@ export default function HSExplorerPage() {
                   <h4 className="font-semibold text-sm text-muted-foreground">
                     Found {searchMutation.data.results.length} result(s)
                   </h4>
-                  {searchMutation.data.results.map((r: any) => (
+                  {searchMutation.data.results.map((r) => (
                     <div key={r.hs_code} className="glass-card p-4">
                       <div className="font-mono font-bold">{r.hs_code}</div>
                       <p className="text-sm">{r.description}</p>
+                      {r.hs_code.length === 8 && <PolicyBadge policy={r.policy} />}
                     </div>
                   ))}
                 </div>
@@ -445,6 +393,13 @@ export default function HSExplorerPage() {
             placeholder="Ask about policy..."
             rows={3}
           />
+          <SelectBox
+            label="Trade direction"
+            value={flow}
+            onChange={changeFlow}
+            options={FLOW_OPTIONS}
+          />
+
           <Button
             onClick={() => askMutation.mutate()}
             disabled={askMutation.isPending || query.length < 3}
@@ -471,30 +426,7 @@ export default function HSExplorerPage() {
                 askMutation.data.sources.length > 0 && (
                   <div className="glass-card p-4">
                     <h4 className="font-semibold mb-3 text-sm">Sources</h4>
-                    <div className="space-y-3">
-                      {askMutation.data.sources.map(
-                        (source: any, idx: number) => (
-                          <div
-                            key={source.id}
-                            className="border-l-2 border-primary/30 pl-3 py-1"
-                          >
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="outline" className="text-xs">
-                                Source {idx + 1}
-                              </Badge>
-                              {source.distance && (
-                                <span className="text-xs text-muted-foreground">
-                                  Relevance: {(1 - source.distance).toFixed(2)}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground whitespace-pre-wrap">
-                              {source.content}
-                            </p>
-                          </div>
-                        ),
-                      )}
-                    </div>
+                    <SourceList sources={askMutation.data.sources} />
                   </div>
                 )}
             </div>
@@ -518,6 +450,13 @@ export default function HSExplorerPage() {
               placeholder="Enter chapter number..."
             />
           </div>
+          <SelectBox
+            label="Trade direction"
+            value={flow}
+            onChange={changeFlow}
+            options={FLOW_OPTIONS}
+          />
+
           <Button
             onClick={() => chapterMutation.mutate()}
             disabled={chapterMutation.isPending || chapter < 1 || chapter > 99}
@@ -538,7 +477,8 @@ export default function HSExplorerPage() {
               <div className="glass-card p-4">
                 <h4 className="font-semibold">Overview</h4>
                 <p className="text-sm whitespace-pre-wrap">
-                  {chapterMutation.data.overview}
+                  {chapterMutation.data.overview ??
+                    "The AI overview is not available right now."}
                 </p>
               </div>
 
@@ -549,7 +489,7 @@ export default function HSExplorerPage() {
                     {chapterMutation.data.codes.length} HS Code(s) in this
                     chapter
                   </h4>
-                  {chapterMutation.data.codes.map((c: any) => (
+                  {chapterMutation.data.codes.map((c) => (
                     <div key={c.hs_code} className="glass-card p-3">
                       <div className="font-mono font-bold">{c.hs_code}</div>
                       <p className="text-sm">{c.description}</p>
@@ -580,27 +520,21 @@ function ModeButton({ children, active, icon: Icon, ...props }: any) {
   );
 }
 
-function DutyBox({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="text-center p-3 rounded-xl border">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-lg font-bold">{value}%</p>
-    </div>
-  );
-}
-
 function SelectBox({
+  label,
   value,
   onChange,
   options,
 }: {
+  label: string;
   value: string;
   onChange: (val: string) => void;
   options: { value: string; label: string }[];
 }) {
   return (
-    <div className="relative flex-1">
+    <div className="relative">
       <select
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full h-10 rounded-xl border bg-background px-3 pr-10 appearance-none focus:outline-none focus:ring-2 focus:ring-primary"
@@ -612,16 +546,6 @@ function SelectBox({
         ))}
       </select>
       <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none text-muted-foreground" />
-    </div>
-  );
-}
-
-function SkeletonBlock({ count = 3 }: { count?: number }) {
-  return (
-    <div className="space-y-3">
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />
-      ))}
     </div>
   );
 }

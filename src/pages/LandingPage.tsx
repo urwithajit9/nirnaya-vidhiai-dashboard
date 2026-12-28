@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   MessageSquare,
   Search,
-  Upload,
   Shield,
   Database,
   Lock,
@@ -19,25 +18,25 @@ import { Button } from "@/components/ui/button";
 import { SignedIn, SignedOut } from "@clerk/clerk-react";
 import { LandingNavbar } from "@/components/LandingNavbar";
 import { LandingFooter } from "@/components/LandingFooter";
+import { APP_NAME } from "@/lib/constants";
 
 const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.08 } } };
 const item = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
 
 const features = [
   { icon: MessageSquare, title: "AI Legal Chat Assistant", desc: "Ask complex trade policy questions and receive structured, citation-backed answers powered by RAG." },
-  { icon: Search, title: "HS Code Explorer", desc: "AI-predicted HS classifications with duty breakdowns, policy status, and confidence scoring." },
-  { icon: Upload, title: "Private PDF Upload", desc: "Upload your own documents for user-specific knowledge. Your data stays private and secure." },
-  { icon: Globe, title: "Public Knowledge Base", desc: "Search across DGFT circulars, BIS standards, customs notifications, and trade regulations." },
+  { icon: Search, title: "HS Code Explorer", desc: "AI-suggested HS classifications with policy status, policy conditions and reasoning." },
+  { icon: Globe, title: "Public Knowledge Base", desc: "Search the Foreign Trade Policy, Handbook of Procedures, Customs Manual and recent DGFT notifications, circulars and public notices." },
   { icon: Brain, title: "Semantic Search", desc: "Vector-powered similarity search that understands context, not just keywords." },
-  { icon: Lock, title: "Secure Authentication", desc: "Enterprise-grade authentication via Clerk with role-based access and JWT-secured API calls." },
+  { icon: Lock, title: "Secure Authentication", desc: "Sign-in through Clerk, with every AI request verified." },
 ];
 
 const steps = [
-  { num: "01", title: "Upload or Ask", desc: "Upload a trade document or ask a question about regulations, duties, or HS codes.", icon: FileText },
-  { num: "02", title: "Embedding Generation", desc: "Documents are converted into high-dimensional vector embeddings for semantic understanding.", icon: Layers },
+  { num: "01", title: "Ask", desc: "Ask a question about trade policy or HS codes.", icon: FileText },
+  { num: "02", title: "Embedding Generation", desc: "Your question is converted into a vector that captures its meaning.", icon: Layers },
   { num: "03", title: "Vector Search", desc: "Your query is matched against the knowledge base using cosine similarity for relevant retrieval.", icon: Search },
   { num: "04", title: "LLM Reasoning", desc: "Retrieved context is fed to the language model for structured, accurate response generation.", icon: Brain },
-  { num: "05", title: "Cited Response", desc: "You receive a comprehensive answer with regulatory citations, confidence scores, and source references.", icon: Shield },
+  { num: "05", title: "Cited Response", desc: "You receive an answer with the document, date and page behind each source.", icon: Shield },
 ];
 
 export default function LandingPage() {
@@ -55,13 +54,11 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.h1 variants={item} className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6">
-            <span className="text-gradient">Nirnaya</span>{" "}
-            <span className="text-foreground">Vidhi AI</span>
+            <span className="text-gradient">{APP_NAME}</span>
           </motion.h1>
 
           <motion.p variants={item} className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-            AI-powered legal intelligence and HS Code assistant for Indian & global trade compliance.
-            Combining vector search with LLM reasoning across public and private knowledge bases.
+            AI assistant for HS codes and Indian trade policy, with answers from official documents and the source behind each one.
           </motion.p>
 
           <motion.div variants={item} className="flex flex-wrap justify-center gap-4">
@@ -71,9 +68,6 @@ export default function LandingPage() {
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-xl border-primary/30 text-primary hover:bg-primary/10 px-8 h-12 text-sm">
                 <Link to="/hs-explorer"><Search className="w-4 h-4 mr-2" />Explore HS Codes</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="rounded-xl border-secondary/30 text-secondary hover:bg-secondary/10 px-8 h-12 text-sm">
-                <Link to="/vault"><Upload className="w-4 h-4 mr-2" />Upload Documents</Link>
               </Button>
             </SignedIn>
             <SignedOut>
@@ -92,16 +86,16 @@ export default function LandingPage() {
       <section className="py-20 px-6">
         <div className="max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="glass-card p-8 md:p-12">
-            <h2 className="text-3xl font-bold text-foreground mb-6">What is Nirnaya?</h2>
+            <h2 className="text-3xl font-bold text-foreground mb-6">What is Nirnayo?</h2>
             <div className="space-y-4 text-muted-foreground leading-relaxed">
               <p>
-                <strong className="text-foreground">Nirnaya</strong> is an AI-powered trade compliance workstation built for importers, exporters, customs brokers, and trade compliance professionals. It provides instant, citation-backed answers to complex regulatory questions.
+                <strong className="text-foreground">Nirnayo</strong> is an AI-powered trade compliance workstation built for importers, exporters, customs brokers, and trade compliance professionals. It provides instant, citation-backed answers to complex regulatory questions.
               </p>
               <p>
-                At its core, Nirnaya uses <strong className="text-foreground">Retrieval-Augmented Generation (RAG)</strong> — a technique that combines vector similarity search with large language model reasoning. Instead of relying solely on an LLM's training data, Nirnaya retrieves the most relevant regulatory documents, circulars, and HS code data before generating its response.
+                At its core, Nirnayo uses <strong className="text-foreground">Retrieval-Augmented Generation (RAG)</strong> — a technique that combines vector similarity search with large language model reasoning. Instead of relying solely on an LLM's training data, Nirnayo retrieves the most relevant regulatory documents, circulars, and HS code data before generating its response.
               </p>
               <p>
-                The system supports both <strong className="text-foreground">public knowledge</strong> (DGFT circulars, BIS standards, customs notifications) and <strong className="text-foreground">private knowledge</strong> (your uploaded documents), ensuring answers are both comprehensive and contextually relevant to your specific use case.
+                It searches the <strong className="text-foreground">Foreign Trade Policy, Handbook of Procedures, Customs Manual</strong> and recent DGFT notifications, circulars and public notices, and shows the document, date and page behind each answer.
               </p>
             </div>
           </motion.div>
@@ -172,15 +166,14 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-16">
             <h2 className="text-3xl font-bold text-foreground mb-3">Usage Guide</h2>
-            <p className="text-muted-foreground">Get the most out of Nirnaya</p>
+            <p className="text-muted-foreground">Get the most out of Nirnayo</p>
           </motion.div>
           <div className="space-y-4">
             {[
               { q: "How to Chat", a: "Navigate to RAG Chat from the sidebar. Type your trade policy question and press send. The AI will search across the knowledge base and return a structured, cited answer." },
-              { q: "How to Explore HS Codes", a: "Go to HS Explorer, describe your product in detail, select the country of origin, and click Predict. The system returns the top 5 predicted HS codes with duty breakdowns and policy status." },
-              { q: "How to Upload PDFs", a: "Visit the Document Vault, drag and drop your PDF, select a privacy mode (Public, Private Keep, or Private Discard), and the system will OCR, chunk, and embed your document for RAG retrieval." },
-              { q: "What Type of Answers to Expect", a: "Nirnaya provides structured responses with regulatory citations, circular references, confidence scores, and source snippets. Answers include specific duty rates, policy restrictions, and compliance requirements." },
-              { q: "Limitations", a: "Nirnaya is an AI assistant and should not be used as a sole legal authority. Always verify critical compliance decisions with certified professionals. The system's knowledge is limited to indexed documents and may not reflect the most recent regulatory changes." },
+              { q: "How to Explore HS Codes", a: "Go to HS Explorer, describe your product in detail, choose import or export, and click Predict. The system returns up to 5 HS codes with their policy status and conditions." },
+              { q: "What Type of Answers to Expect", a: "Nirnayo answers from its indexed documents and lists the document, date and page of each source. It does not have duty rates yet." },
+              { q: "Limitations", a: "Nirnayo is an AI assistant and should not be used as a sole legal authority. Always verify critical compliance decisions with certified professionals. The system's knowledge is limited to indexed documents and may not reflect the most recent regulatory changes." },
             ].map((guide, i) => (
               <motion.div
                 key={guide.q}
