@@ -1,5 +1,6 @@
+import { Link } from "react-router-dom";
 import { Zap } from "lucide-react";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { APP_NAME, APP_TAGLINE, CONTACT_EMAIL } from "@/lib/constants";
 
 export function LandingFooter() {
   return (
@@ -13,9 +14,9 @@ export function LandingFooter() {
             <span className="text-sm font-semibold text-foreground">{APP_NAME} <span className="text-muted-foreground font-normal">{APP_TAGLINE}</span></span>
           </div>
           <div className="flex items-center gap-6 text-xs text-muted-foreground">
-            <span className="hover:text-foreground cursor-pointer transition-colors">About</span>
-            <span className="hover:text-foreground cursor-pointer transition-colors">Privacy</span>
-            <span className="hover:text-foreground cursor-pointer transition-colors">Terms</span>
+            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground transition-colors">Contact</a>
             <span className="font-mono text-primary/60">v1.0.0-beta</span>
           </div>
         </div>

@@ -22,7 +22,7 @@ export default function SystemStatusPage() {
 
   const details = [
     { label: "Latest document issued", value: day(data?.latest_document_date) },
-    { label: "HS data loaded", value: day(data?.hs_data_last_updated) },
+    { label: "HS data updated", value: day(data?.hs_data_last_updated) },
     { label: "API base URL", value: import.meta.env.VITE_API_BASE_URL || "Not configured" },
     { label: "Version", value: APP_VERSION },
   ];

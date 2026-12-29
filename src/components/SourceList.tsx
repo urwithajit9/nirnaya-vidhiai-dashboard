@@ -13,7 +13,7 @@ export function SourceList({ sources }: { sources: Source[] }) {
       </p>
       <ol className="space-y-3">
         {sources.map((source, index) => {
-          const { title, date, page } = source.metadata ?? {};
+          const { title, date, page, url } = source.metadata ?? {};
           return (
             <li key={source.id} className="border-l-2 border-primary/30 pl-3 py-1">
               <p className="text-xs font-medium text-foreground">
@@ -21,6 +21,14 @@ export function SourceList({ sources }: { sources: Source[] }) {
               </p>
               <p className="text-xs text-muted-foreground mb-1">
                 {[date && formatDate(date), page && `Page ${page}`].filter(Boolean).join(" · ")}
+                {url?.startsWith("https://content.dgft.gov.in/") && (
+                  <>
+                    {(date || page) && " · "}
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                      Official PDF<span className="sr-only"> of {title} (opens in a new tab)</span>
+                    </a>
+                  </>
+                )}
               </p>
               <p className="text-xs text-muted-foreground whitespace-pre-wrap line-clamp-6">{source.content}</p>
             </li>
