@@ -6,6 +6,8 @@ async function throwIfFailed(res: Response) {
   if (res.ok) return;
   if (res.status === 401) throw new Error("Authentication required. Please sign in.");
   const body = await res.json().catch(() => null);
+  // Validation errors arrive as a list of messages.
+  if (Array.isArray(body)) throw new Error(body.join(" "));
   throw new Error(body?.detail ?? `Server error (${res.status}). Please try again.`);
 }
 
@@ -47,5 +49,10 @@ export function useApiHeaders() {
     return res.json();
   };
 
-  return { apiGet, apiPost, apiUpload };
+  const apiDelete = async (path: string): Promise<void> => {
+    const res = await fetch(`${BASE_URL}/api/v1${path}`, { method: "DELETE", headers: await getHeaders() });
+    await throwIfFailed(res);
+  };
+
+  return { apiGet, apiPost, apiUpload, apiDelete };
 }

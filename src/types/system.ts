@@ -24,6 +24,7 @@ export interface Source {
 
 export interface AskRequest {
   query: string;
+  use_my_documents: boolean;
 }
 
 export interface AskResponse {

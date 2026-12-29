@@ -3,7 +3,9 @@ import { motion } from "framer-motion";
 import { Send, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { useApiHeaders } from "@/lib/api";
+import { AiText } from "@/components/AiText";
 import { SourceList } from "@/components/SourceList";
 import type { AskRequest, AskResponse, Source } from "@/types/system";
 
@@ -20,6 +22,7 @@ export default function ChatPage() {
   const [showSources, setShowSources] = useState(true);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [useMyDocuments, setUseMyDocuments] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { apiPost } = useApiHeaders();
@@ -39,7 +42,7 @@ export default function ChatPage() {
     setLoading(true);
 
     try {
-      const res = await apiPost<AskResponse>("/ask", { query } satisfies AskRequest);
+      const res = await apiPost<AskResponse>("/ask", { query, use_my_documents: useMyDocuments } satisfies AskRequest);
 
       setMessages((prev) => [
         ...prev,
@@ -88,7 +91,11 @@ export default function ChatPage() {
                   ? "bg-primary/15 border border-primary/20 text-foreground"
                   : "glass-card text-foreground"
               }`}>
-                <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                {msg.role === "user" ? (
+                  <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                ) : (
+                  <AiText>{msg.content}</AiText>
+                )}
                 {msg.sources && msg.sources.length > 0 && (
                   // The side panel is hidden on smaller screens.
                   <details className="mt-3 pt-3 border-t border-[hsl(var(--glass-border))] xl:hidden">
@@ -117,6 +124,11 @@ export default function ChatPage() {
           )}
           <div ref={messagesEndRef} />
         </div>
+
+        <label className="flex items-center gap-2 mb-2 text-xs text-muted-foreground cursor-pointer w-fit">
+          <Switch checked={useMyDocuments} onCheckedChange={setUseMyDocuments} />
+          Use my documents
+        </label>
 
         {/* Input */}
         <motion.div variants={item} className="glass-card p-3 flex gap-3">

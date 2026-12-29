@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
@@ -14,6 +15,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { AiText } from "@/components/AiText";
 import { SourceList } from "@/components/SourceList";
 import { useApiHeaders } from "@/lib/api";
 import type {
@@ -59,6 +61,7 @@ export default function HSExplorerPage() {
   const [flow, setFlow] = useState<ScheduleType>("import");
 
   const [query, setQuery] = useState("");
+  const [question, setQuestion] = useState("");
   const [chapter, setChapter] = useState(85);
 
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -91,7 +94,7 @@ export default function HSExplorerPage() {
 
   const askMutation = useMutation({
     mutationFn: () =>
-      apiPost<HSAskResponse>("/hs/ask/", { question: query, schedule_type: flow }),
+      apiPost<HSAskResponse>("/hs/ask/", { question, schedule_type: flow }),
   });
 
   /* ===================== ANALYZE ===================== */
@@ -242,11 +245,15 @@ export default function HSExplorerPage() {
                         <h5 className="text-xs font-semibold text-muted-foreground mb-2">
                           Why this code?
                         </h5>
-                        <p className="text-sm whitespace-pre-wrap">
-                          {predictMutation.data.explanation}
-                        </p>
+                        <AiText>{predictMutation.data.explanation}</AiText>
                       </div>
                     )}
+
+                    <Button variant="outline" size="sm" asChild className="mr-2">
+                      <Link to={`/compliance?${new URLSearchParams({ code: pred.hs_code, flow, product: description })}`}>
+                        Compliance report
+                      </Link>
+                    </Button>
 
                     {/* Deep Analysis Button */}
                     <Button
@@ -283,9 +290,7 @@ export default function HSExplorerPage() {
                         <h5 className="text-xs font-semibold text-primary mb-2">
                           AI Analysis
                         </h5>
-                        <div className="text-sm whitespace-pre-wrap">
-                          {analysis.ai_explanation}
-                        </div>
+                        <AiText>{analysis.ai_explanation}</AiText>
                         {analysis.sources.length > 0 && (
                           <div className="mt-4">
                             <SourceList sources={analysis.sources} />
@@ -350,9 +355,7 @@ export default function HSExplorerPage() {
                     <MessageSquare className="w-4 h-4" />
                     AI Summary
                   </h4>
-                  <p className="text-sm whitespace-pre-wrap">
-                    {searchMutation.data.ai_summary}
-                  </p>
+                  <AiText>{searchMutation.data.ai_summary}</AiText>
                 </div>
               )}
 
@@ -388,8 +391,8 @@ export default function HSExplorerPage() {
       {mode === "ask" && (
         <SectionCard>
           <Textarea
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about policy..."
             rows={3}
           />
@@ -402,7 +405,7 @@ export default function HSExplorerPage() {
 
           <Button
             onClick={() => askMutation.mutate()}
-            disabled={askMutation.isPending || query.length < 3}
+            disabled={askMutation.isPending || question.length < 3}
           >
             {askMutation.isPending ? "Asking AI..." : "Ask AI"}
           </Button>
@@ -417,9 +420,9 @@ export default function HSExplorerPage() {
 
           {askMutation.data?.answer && (
             <div className="space-y-4">
-              <div className="glass-card p-4 whitespace-pre-wrap text-sm">
+              <div className="glass-card p-4">
                 <h4 className="font-semibold mb-2">Answer</h4>
-                {askMutation.data.answer}
+                <AiText>{askMutation.data.answer}</AiText>
               </div>
 
               {askMutation.data.sources &&
@@ -476,10 +479,10 @@ export default function HSExplorerPage() {
             <>
               <div className="glass-card p-4">
                 <h4 className="font-semibold">Overview</h4>
-                <p className="text-sm whitespace-pre-wrap">
+                <AiText>
                   {chapterMutation.data.overview ??
                     "The AI overview is not available right now."}
-                </p>
+                </AiText>
               </div>
 
               {chapterMutation.data.codes &&

@@ -13,6 +13,10 @@ import { DashboardLayout } from "./components/DashboardLayout";
 import LandingPage from "./pages/LandingPage";
 import HSExplorerPage from "./pages/HSExplorerPage";
 import ChatPage from "./pages/ChatPage";
+import CompliancePage from "./pages/CompliancePage";
+import DocumentsPage from "./pages/DocumentsPage";
+import HistoryPage from "./pages/HistoryPage";
+import SettingsPage from "./pages/SettingsPage";
 import SystemStatusPage from "./pages/SystemStatusPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
@@ -248,8 +252,7 @@ const App = () => (
               <Route path="/sign-in/*" element={<SignInPage />} />
               <Route path="/sign-up/*" element={<SignUpPage />} />
 
-              {/* Protected dashboard routes. Compliance, vault, history and settings
-                  pages stay unrouted until their backends exist. */}
+              {/* Protected dashboard routes */}
               <Route
                 element={
                   <>
@@ -264,6 +267,10 @@ const App = () => (
               >
                 <Route path="/hs-explorer" element={<HSExplorerPage />} />
                 <Route path="/chat" element={<ChatPage />} />
+                <Route path="/compliance" element={<CompliancePage />} />
+                <Route path="/documents" element={<DocumentsPage />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/system" element={<SystemStatusPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
