@@ -1,0 +1,8 @@
+# Vite reads .env.local, so evnx uses it by default here instead of .env.
+[defaults]
+env_name = "local"
+
+# Vault names are not secrets, so this file is safe to commit.
+[cloud]
+vault = "nirnayo-dashboard/development"
+file = ".env.local"

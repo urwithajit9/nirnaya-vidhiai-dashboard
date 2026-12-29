@@ -48,8 +48,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - Natural language queries about trade policies, duties, regulations
 - Citation-backed responses with source references
 - Semantic search across public knowledge base (DGFT circulars, customs notifications)
-- Private document upload for user-specific compliance knowledge
-- Context-aware filtering (Global/User/Both)
+- Optional answers from your own uploaded PDFs
 
 ### 2. **HS Code Explorer**
 - **Predict Mode**: ML-based HS Code prediction from product descriptions
@@ -60,19 +59,14 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - Policy status indicators (Free/Restricted/Prohibited)
 - Country-specific import/export flows
 
-### 3. **Compliance Analysis Engine**
-- AI-powered risk assessment for import/export transactions
-- Multi-factor verification (product, origin, HS code, restrictions)
-- Verdict system: CLEAR/HOLD/REJECT with confidence scores
-- Citation engine linking to applicable circulars and regulations
-- Privacy modes: Public/Private Keep/Private Discard
+### 3. **Compliance Report**
+- Official import or export policy, conditions and notification for one HS code
+- Status taken from the schedule, never from the AI
+- Lists what was not checked, such as duty rates
 
-### 4. **Document Vault**
-- Secure PDF/DOCX upload with OCR processing
-- Public vs Private knowledge segregation
-- Automatic vectorization and embedding generation
-- Document status tracking (Processing/Ready/Failed)
-- User-level access control
+### 4. **My Documents**
+- Private PDFs up to 10 MB and 100 pages; scanned PDFs are not supported yet
+- Only the text is stored, and only its owner can search it
 
 ### 5. **System Health Dashboard**
 - Real-time backend connectivity monitoring
@@ -94,7 +88,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 │  └──────────────┘  └──────────────┘  └──────────────┘     │
 │                                                              │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │  Vault       │  │   History    │  │  Settings    │     │
+│  │  Documents   │  │   History    │  │  Settings    │     │
 │  └──────────────┘  └──────────────┘  └──────────────┘     │
 └─────────────────────────────────────────────────────────────┘
                             │
@@ -113,7 +107,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 │  └──────────────┘  └──────────────┘  └──────────────┘     │
 │                                                              │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │   /vault     │  │  /preferences│  │   /system    │     │
+│  │  /documents  │  │   /history   │  │   /system    │     │
 │  │  Endpoints   │  │  Endpoints   │  │   Status     │     │
 │  └──────────────┘  └──────────────┘  └──────────────┘     │
 └─────────────────────────────────────────────────────────────┘
@@ -193,7 +187,7 @@ nirnaya-vidhiai-dashboard/
 │   │   ├── LandingPage.tsx
 │   │   ├── CompliancePage.tsx
 │   │   ├── HSExplorerPage.tsx
-│   │   ├── VaultPage.tsx
+│   │   ├── DocumentsPage.tsx
 │   │   ├── ChatPage.tsx
 │   │   ├── HistoryPage.tsx
 │   │   ├── SystemStatusPage.tsx
@@ -201,18 +195,11 @@ nirnaya-vidhiai-dashboard/
 │   │   ├── SignInPage.tsx
 │   │   └── SignUpPage.tsx
 │   ├── hooks/              # Custom React hooks
-│   │   ├── useAnalysis.ts
-│   │   ├── usePreferences.ts
+│   │   ├── useUserData.ts
 │   │   └── use-toast.ts
-│   ├── services/           # API service layer
-│   │   ├── analysisService.ts
-│   │   ├── vaultService.ts
-│   │   └── preferenceService.ts
 │   ├── types/              # TypeScript type definitions
-│   │   ├── analysis.ts
 │   │   ├── hs.ts
-│   │   ├── vault.ts
-│   │   ├── preferences.ts
+│   │   ├── userData.ts
 │   │   └── system.ts
 │   ├── lib/                # Utility functions
 │   │   ├── api.ts
@@ -259,26 +246,22 @@ cd nirnaya-vidhiai-dashboard
 npm install
 
 # Create environment file
-cp .env.example .env
+cp .env.example .env.local
 
 # Configure environment variables
-# Edit .env with your API keys
+# Fill in the values: evnx set --fill, or edit .env.local
 ```
 
 ### Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env.local` file in the project root, or download the shared one with `evnx cloud pull`:
 
 ```env
 # Clerk Authentication
 VITE_CLERK_PUBLISHABLE_KEY=pk_test_xxx
 
 # Backend API
-VITE_API_BASE_URL=https://api.nirnayo.in
-
-# Optional: Feature Flags
-VITE_ENABLE_COMPLIANCE_ANALYSIS=true
-VITE_ENABLE_HS_EXPLORER=true
+VITE_API_BASE_URL=http://127.0.0.1:8000
 ```
 
 ### Development Server
@@ -299,6 +282,22 @@ npm run build
 # Preview production build locally
 npm run preview
 ```
+
+### Deploy to Cloudflare Pages
+
+Deploy the backend first. Then connect this repository in Cloudflare Pages with these settings:
+
+| Setting | Value |
+|---|---|
+| Build command | `npm ci && npm run build` |
+| Output directory | `dist` |
+| `SKIP_DEPENDENCY_INSTALL` | `true` (the repository also has a Bun lock file) |
+| `NODE_VERSION` | `22` |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Production key, starting with `pk_live_` |
+| `VITE_API_BASE_URL` | `https://vidhiai-in--nirnayo-api.modal.run` |
+
+Add `nirnayo.in` under **Custom domains**, and create a production instance for it in Clerk.
+Preview addresses (`*.pages.dev`) cannot call the backend, because it only accepts `https://nirnayo.in`.
 
 ---
 
@@ -321,13 +320,10 @@ See [docs/API.md](./docs/API.md) for complete REST API reference including:
 | `/api/v1/hs/search/` | POST | HS Code search |
 | `/api/v1/hs/ask/` | POST | Conversational HS query |
 | `/api/v1/hs/chapter/{id}` | GET | Get chapter details |
-| `/api/v1/compliance/analyze` | POST | Run compliance analysis |
-| `/api/v1/compliance/history` | GET | Get analysis history |
-| `/api/v1/vault/upload` | POST | Upload document |
-| `/api/v1/vault/documents` | GET | List user documents |
+| `/api/v1/hs/compliance/` | POST | Compliance report |
+| `/api/v1/history` | GET/DELETE | List or delete saved results |
+| `/api/v1/documents` | GET/POST/DELETE | List, upload or delete private PDFs |
 | `/api/v1/system/status` | GET | System health check |
-| `/api/v1/system/wakeup` | POST | Wake up cold-started services |
-| `/api/v1/preferences` | GET/PUT | User preferences |
 
 ---
 
@@ -337,7 +333,7 @@ See [docs/API.md](./docs/API.md) for complete REST API reference including:
 
 1. Create a Clerk application at [clerk.com](https://clerk.com)
 2. Enable **Email & Password** authentication
-3. Copy **Publishable Key** to `.env`
+3. Copy **Publishable Key** to `.env.local`
 4. Configure **JWT Template** in Clerk Dashboard:
    ```json
    {
@@ -399,44 +395,18 @@ The chat interface provides:
 - Chapter overview and notes
 - Complete code listing within chapter
 
-### **Compliance Analysis**
+### **Compliance Report**
 
-Multi-step verification process:
-1. **Product Analysis**: Description, specifications, use case
-2. **HS Code Validation**: Verify against provided or predicted code
-3. **Origin Screening**: Country-specific restrictions and licensing
-4. **Policy Check**: Cross-reference with DGFT circulars, BIS standards
-5. **Risk Scoring**: ML-based risk assessment (0-100)
-6. **Verdict Generation**: CLEAR/HOLD/REJECT with reasoning
+Describe a product or enter an eight-digit HS code. The report shows the official policy, its
+conditions, an AI summary with sources, and what was not checked.
 
-**Output:**
-- Overall verdict with confidence score
-- Checklist of compliance requirements (✓/✗/⏳)
-- Cited circular references
-- Source chunks from knowledge base
-- Recommended actions
+### **My Documents**
 
-### **Document Vault**
+Upload a PDF, then turn on "Use my documents" in the chat.
 
-Upload and manage compliance documents:
+### **History and Settings**
 
-**Upload Modes:**
-- **Public**: Adds to global knowledge base (requires admin approval)
-- **Private Keep**: User-only access, persists after session
-- **Private Discard**: Temporary, deleted after session
-
-**Processing Pipeline:**
-1. Upload → PDF/DOCX validation
-2. OCR (if scanned) → Extract text
-3. Chunking → Split into semantic sections
-4. Embedding → Generate vector representations
-5. Indexing → Store in vector database
-6. Ready → Available for RAG queries
-
-**Status Indicators:**
-- ⏳ Processing: OCR and embedding in progress
-- ✓ Ready: Available for search
-- ✗ Failed: Error during processing
+Results are saved to History. Settings can download or delete them.
 
 ---
 
@@ -450,16 +420,16 @@ Upload and manage compliance documents:
 - [x] RAG Chat interface
 - [x] Document vault UI
 - [x] System status dashboard
-- [ ] Backend API integration
-- [ ] Error handling and loading states
+- [x] Backend API integration
+- [x] Error handling and loading states
 
 ### **Phase 2: Backend Integration**
 - [ ] Django backend deployment
 - [x] Vector database setup (pgvector)
 - [x] LLM integration (Qwen2.5-3B)
-- [ ] Document processing pipeline
-- [ ] HS Code prediction model
-- [ ] Compliance analysis engine
+- [x] Private document upload
+- [x] HS Code prediction
+- [x] Compliance report
 
 ### **Phase 3: Advanced Features**
 - [ ] Consortium-specific regulations

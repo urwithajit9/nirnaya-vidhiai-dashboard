@@ -2,7 +2,7 @@
 
 ## Base URL
 ```
-Production: https://api.nirnaya.io/api/v1
+Production: https://vidhiai-in--nirnayo-api.modal.run/api/v1
 Development: http://localhost:8000/api/v1
 ```
 
@@ -31,10 +31,9 @@ const token = await getToken();
 1. [Authentication & System](#1-authentication--system)
 2. [RAG Chat](#2-rag-chat)
 3. [HS Code Explorer](#3-hs-code-explorer)
-4. [Compliance Analysis](#4-compliance-analysis)
-5. [Document Vault](#5-document-vault)
-6. [User Preferences](#6-user-preferences)
-7. [History & Analytics](#7-history--analytics)
+4. [Compliance Report](#4-compliance-report)
+5. [Private Documents](#5-private-documents)
+6. [History](#6-history)
 
 ---
 
@@ -68,37 +67,6 @@ const token = await getToken();
 
 ---
 
-### POST `/system/wakeup`
-**Description**: Wake up cold-started backend services
-
-**Authentication**: Required
-
-**Request Body**:
-```json
-{
-  "services": ["modal", "vector_db", "llm"] // Optional, wakes all if empty
-}
-```
-
-**Response**:
-```json
-{
-  "message": "Services warming up",
-  "estimated_ready_time": 30, // seconds
-  "status": {
-    "modal": "starting",
-    "vector_db": "online",
-    "llm": "starting"
-  }
-}
-```
-
-**Status Codes**:
-- `200`: Wakeup initiated
-- `429`: Too many wakeup requests (rate limited)
-
----
-
 ## 2. RAG Chat
 
 ### POST `/ask`
@@ -110,9 +78,8 @@ const token = await getToken();
 ```json
 {
   "query": "What are the BIS standards for importing solar panels?",
-  "top_k": 8, // Number of chunks to retrieve
-  "context_filter": "all", // "global" | "user" | "all"
-  "hs_code": "8541" // Optional: restrict to specific HS code
+  "top_k": 8, // Number of public passages to use
+  "use_my_documents": false // Also search the user's own PDFs
 }
 ```
 
@@ -120,23 +87,15 @@ const token = await getToken();
 ```json
 {
   "answer": "BIS standards for solar panels (HS Code 8541)...",
-  "citations": [
+  "sources": [
     {
-      "circular_id": "DGFT-2024-001",
-      "title": "Policy Circular No. 01/2024-25",
-      "snippet": "All imports of solar photovoltaic cells...",
-      "pdf_url": "https://dgft.gov.in/..."
+      "id": "…",
+      "content": "Solar panels under HS Code 8541...",
+      "doc_level": "circular", // "private" for the user's own PDFs
+      "metadata": {"title": "…"},
+      "distance": 0.31
     }
-  ],
-  "chunks": [
-    {
-      "document_id": "doc_xyz123",
-      "chunk_text": "Solar panels under HS Code 8541...",
-      "similarity": 0.89
-    }
-  ],
-  "tokens_used": 1250,
-  "latency_ms": 2340
+  ]
 }
 ```
 
@@ -356,341 +315,71 @@ const token = await getToken();
 
 ---
 
-## 4. Compliance Analysis
+## 4. Compliance Report
 
-### POST `/compliance/analyze`
-**Description**: Run full compliance analysis for import/export transaction
-
+### POST `/hs/compliance/`
 **Authentication**: Required
 
-**Request Body**:
 ```json
 {
-  "product_name": "Solar Inverter - 5kW Capacity",
-  "description": "Grid-tied solar inverter with MPPT charge controller, Wi-Fi monitoring, IP65 rated enclosure, 230V AC output",
-  "hs_code": "8504.40.90", // Optional - will predict if not provided
-  "country_of_origin": "CN",
-  "quantity": 500,
-  "unit_value": 450.00, // USD
+  "description": "folding umbrella with telescopic shaft",
+  "hs_code": "66019100", // Optional, eight digits. Chosen from the description when empty.
+  "schedule_type": "import"
+}
+```
+
+**Response** (shortened):
+```json
+{
+  "hs_code": "66019100",
+  "path": "Umbrellas and sun umbrellas ... > Having a telescopic shaft",
   "schedule_type": "import",
-  "importer_details": {
-    "name": "Green Energy Solutions Pvt Ltd",
-    "iec_code": "0506012345",
-    "pan": "AAACG1234F"
-  },
-  "pdf_context_ids": ["doc_abc123", "doc_xyz789"], // Optional: Include specific uploaded documents
-  "privacy_mode": "public" // "public" | "private_keep" | "private_discard"
+  "code_reason": null, // Why the AI chose the code
+  "alternatives": [],
+  "policy": "Restricted",
+  "policy_conditions": "However, import is \"Free\" where the CIF value is Rs.100 and above per piece.",
+  "notification": "57/2025-26",
+  "notification_date": "05/02/2026",
+  "status": "restricted", // free | conditions | restricted | prohibited | unknown
+  "message": "The schedule marks this code as Restricted...",
+  "requirements": ["Minimum price"],
+  "not_checked": ["Customs duty, GST and cess rates"],
+  "summary": "...", // AI text, null when the AI is unavailable
+  "sources": []
 }
 ```
 
-**Response**:
-```json
-{
-  "analysis_id": "ANL_20260213_001",
-  "verdict": "HOLD", // "CLEAR" | "HOLD" | "REJECT"
-  "confidence_score": 0.87,
-  "risk_score": 45, // 0-100, higher = more risk
-  "checklist": [
-    {
-      "item": "HS Code Validation",
-      "status": "pass" // "pass" | "fail" | "pending"
-    },
-    {
-      "item": "BIS Certification Required",
-      "status": "pending"
-    },
-    {
-      "item": "Import License Check",
-      "status": "pass"
-    },
-    {
-      "item": "Country Origin Restrictions",
-      "status": "pass"
-    },
-    {
-      "item": "Anti-Dumping Duty Applicable",
-      "status": "fail"
-    }
-  ],
-  "citations": [
-    {
-      "circular_id": "DGFT-2024-056",
-      "title": "BIS Certification for Solar Inverters",
-      "snippet": "All solar inverters with capacity exceeding 1kW require BIS certification...",
-      "pdf_url": "https://dgft.gov.in/..."
-    }
-  ],
-  "source_chunks": [
-    {
-      "document_id": "dgft_circular_2024_056",
-      "chunk_text": "Solar inverters classified under HS 8504.40 must comply with IS 61683...",
-      "similarity": 0.92
-    }
-  ],
-  "estimated_duty": {
-    "bcd": 10.0,
-    "bcd_amount": 22500.00,
-    "igst": 12.0,
-    "igst_amount": 27900.00,
-    "sws": 10.0,
-    "sws_amount": 2250.00,
-    "total": 52650.00,
-    "currency": "USD"
-  },
-  "recommendations": [
-    "Obtain BIS certification before shipment (IS 61683)",
-    "Verify origin certificate from Chinese supplier",
-    "Check for anti-dumping duty applicability",
-    "Estimated clearance time: 5-7 business days"
-  ],
-  "created_at": "2026-02-13T14:30:00Z"
-}
-```
-
-**Status Codes**:
-- `200`: Analysis complete
-- `400`: Invalid input data
-- `401`: Authentication required
-- `422`: Validation error (missing required fields)
-- `429`: Rate limit (max 10 analyses per hour)
+`status`, `message` and `requirements` come from the official schedule, not from the AI.
+Returns `404` when no eight-digit code matches.
 
 ---
 
-### GET `/compliance/history`
-**Description**: Get user's compliance analysis history
+## 5. Private Documents
 
-**Authentication**: Required
+A user can only see, search and delete their own documents.
 
-**Query Parameters**:
-- `limit`: Number of results (default: 50, max: 100)
-- `offset`: Pagination offset
-- `verdict`: Filter by verdict ("CLEAR", "HOLD", "REJECT")
-- `start_date`: ISO date string
-- `end_date`: ISO date string
+| Request | Result |
+|---------|--------|
+| GET `/documents` | List of `{id, filename, page_count, created_at}` |
+| POST `/documents` | Upload one PDF as the form field `file`. Returns `201`, or `400` with the reason |
+| DELETE `/documents/{id}` | Deletes one document and its text (`204`) |
+| DELETE `/documents` | Deletes all of them (`204`) |
 
-**Response**:
-```json
-{
-  "total": 127,
-  "results": [
-    {
-      "analysis_id": "ANL_20260213_001",
-      "product_name": "Solar Inverter - 5kW Capacity",
-      "verdict": "HOLD",
-      "confidence_score": 0.87,
-      "risk_score": 45,
-      "created_at": "2026-02-13T14:30:00Z"
-    },
-    {
-      "analysis_id": "ANL_20260212_045",
-      "product_name": "Lithium Battery Pack",
-      "verdict": "REJECT",
-      "confidence_score": 0.95,
-      "risk_score": 89,
-      "created_at": "2026-02-12T10:15:00Z"
-    }
-  ]
-}
-```
+Limits: 10 MB, 100 pages, 20 documents per user, no scanned PDFs.
 
 ---
 
-### GET `/compliance/analysis/{analysis_id}`
-**Description**: Get detailed results for a specific analysis
+## 6. History
 
-**Authentication**: Required
+Chat answers, HS questions, predictions and compliance reports are saved automatically.
 
-**Path Parameters**:
-- `analysis_id`: Analysis ID from history
-
-**Response**: Same as POST `/compliance/analyze` response
-
-**Status Codes**:
-- `200`: Success
-- `404`: Analysis not found
-- `403`: Unauthorized (not your analysis)
-
----
-
-## 5. Document Vault
-
-### POST `/vault/upload`
-**Description**: Upload PDF/DOCX document for vectorization
-
-**Authentication**: Required
-
-**Request**: Multipart form data
-```
-file: <binary PDF/DOCX>
-upload_mode: "public" | "private_keep" | "private_discard"
-tags: ["solar", "policy", "2024"] // Optional
-description: "Custom description" // Optional
-```
-
-**Response**:
-```json
-{
-  "document_id": "doc_abc123",
-  "filename": "DGFT_Circular_2024_056.pdf",
-  "status": "processing", // "processing" | "ready" | "failed"
-  "upload_mode": "public",
-  "task_id": "task_xyz789", // For status tracking
-  "estimated_processing_time": 45, // seconds
-  "uploaded_at": "2026-02-13T14:30:00Z"
-}
-```
-
-**Status Codes**:
-- `202`: Accepted for processing
-- `400`: Invalid file format
-- `413`: File too large (max 50MB)
-- `429`: Upload limit exceeded (10/day for free tier)
-
----
-
-### GET `/vault/documents`
-**Description**: List user's uploaded documents
-
-**Authentication**: Required
-
-**Query Parameters**:
-- `visibility`: Filter by upload mode
-- `status`: Filter by processing status
-- `limit`, `offset`: Pagination
-
-**Response**:
-```json
-{
-  "total": 23,
-  "documents": [
-    {
-      "document_id": "doc_abc123",
-      "filename": "DGFT_Circular_2024_056.pdf",
-      "upload_mode": "public",
-      "status": "ready",
-      "pages": 12,
-      "chunks_generated": 87,
-      "file_size_mb": 2.4,
-      "uploaded_at": "2026-02-13T14:30:00Z",
-      "processed_at": "2026-02-13T14:31:15Z"
-    }
-  ]
-}
-```
-
----
-
-### GET `/vault/documents/{document_id}/status`
-**Description**: Check processing status of uploaded document
-
-**Authentication**: Required
-
-**Response**:
-```json
-{
-  "document_id": "doc_abc123",
-  "status": "processing",
-  "progress": 65, // Percentage
-  "stage": "embedding_generation", // "ocr" | "chunking" | "embedding_generation" | "indexing"
-  "chunks_processed": 56,
-  "total_chunks": 87,
-  "eta_seconds": 15
-}
-```
-
----
-
-### DELETE `/vault/documents/{document_id}`
-**Description**: Delete an uploaded document
-
-**Authentication**: Required
-
-**Response**:
-```json
-{
-  "message": "Document deleted successfully",
-  "document_id": "doc_abc123",
-  "vectors_removed": 87
-}
-```
-
-**Status Codes**:
-- `200`: Deleted
-- `404`: Document not found
-- `403`: Cannot delete (not owner or public document locked)
-
----
-
-## 6. User Preferences
-
-### GET `/preferences`
-**Description**: Get user preferences
-
-**Authentication**: Required
-
-**Response**:
-```json
-{
-  "theme": "dark", // "light" | "dark" | "system"
-  "notifications_enabled": true,
-  "language": "en", // "en" | "hi" | "gu"
-  "system_alerts": true,
-  "response_length": "medium", // "concise" | "medium" | "detailed"
-  "tone": "formal", // "casual" | "formal" | "technical"
-  "default_context_filter": "all",
-  "auto_save_analyses": true
-}
-```
-
----
-
-### PUT `/preferences`
-**Description**: Update user preferences
-
-**Authentication**: Required
-
-**Request Body**: Partial update allowed
-```json
-{
-  "theme": "dark",
-  "notifications_enabled": false
-}
-```
-
-**Response**: Updated preferences object (same as GET response)
-
----
-
-## 7. History & Analytics
-
-### GET `/analytics/usage`
-**Description**: Get user usage statistics
-
-**Authentication**: Required
-
-**Query Parameters**:
-- `period`: "day" | "week" | "month" | "year"
-
-**Response**:
-```json
-{
-  "period": "month",
-  "analyses_count": 47,
-  "hs_predictions": 123,
-  "chat_queries": 89,
-  "documents_uploaded": 12,
-  "api_calls": 342,
-  "tokens_consumed": 125000,
-  "top_hs_codes": [
-    {"code": "8541", "count": 23},
-    {"code": "8504", "count": 18}
-  ],
-  "top_countries": [
-    {"code": "CN", "count": 67},
-    {"code": "US", "count": 45}
-  ]
-}
-```
+| Request | Result |
+|---------|--------|
+| GET `/history` | Newest 100 as `{id, kind, title, created_at}` |
+| GET `/history?export=1` | Everything, with the full `result` |
+| GET `/history/{id}` | One entry with its `result` |
+| DELETE `/history/{id}` | Deletes one entry (`204`) |
+| DELETE `/history` | Deletes all of them (`204`) |
 
 ---
 
@@ -801,7 +490,7 @@ async function predictHSCode(description: string) {
 import httpx
 from clerk import Clerk
 
-API_BASE = "https://api.nirnaya.io/api/v1"
+API_BASE = "https://vidhiai-in--nirnayo-api.modal.run/api/v1"
 
 async def ask_question(query: str, token: str):
     async with httpx.AsyncClient() as client:

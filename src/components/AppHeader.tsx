@@ -16,7 +16,7 @@ export function AppHeader() {
 
   const dates = [
     { label: "Latest document:", value: data?.latest_document_date },
-    { label: "HS data:", value: data?.hs_data_last_updated },
+    { label: "HS data loaded:", value: data?.hs_data_last_updated },
   ];
 
   return (
