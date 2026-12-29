@@ -283,21 +283,23 @@ npm run build
 npm run preview
 ```
 
-### Deploy to Cloudflare Pages
+### Deploy to Cloudflare
 
-Deploy the backend first. Then connect this repository in Cloudflare Pages with these settings:
+Deploy the backend first. The site runs as a Cloudflare Worker that only serves files, set up in `wrangler.jsonc`.
+In Cloudflare, create an application from this repository with these settings:
 
 | Setting | Value |
 |---|---|
 | Build command | `npm ci && npm run build` |
-| Output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
 | `SKIP_DEPENDENCY_INSTALL` | `true` (the repository also has a Bun lock file) |
 | `NODE_VERSION` | `22` |
-| `VITE_CLERK_PUBLISHABLE_KEY` | Production key, starting with `pk_live_` |
+| `VITE_CLERK_PUBLISHABLE_KEY` | `pk_test_` key for testing, `pk_live_` key for the public launch |
 | `VITE_API_BASE_URL` | `https://vidhiai-in--nirnayo-api.modal.run` |
 
-Add `nirnayo.in` under **Custom domains**, and create a production instance for it in Clerk.
-Preview addresses (`*.pages.dev`) cannot call the backend, because it only accepts `https://nirnayo.in`.
+Add the last four as build variables, and build again after changing one. The backend only accepts sites
+listed in its `CORS_ALLOWED_ORIGINS`, so add the exact address of this one. For the public launch, add
+`nirnayo.in` as a custom domain and create a production instance for it in Clerk.
 
 ---
 

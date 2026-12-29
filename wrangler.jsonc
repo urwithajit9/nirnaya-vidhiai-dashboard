@@ -1,0 +1,9 @@
+{
+  "name": "nirnayo",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    // Lets pages such as /chat open directly or after a refresh.
+    "not_found_handling": "single-page-application"
+  }
+}
