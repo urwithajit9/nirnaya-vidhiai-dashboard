@@ -20,6 +20,7 @@ import SettingsPage from "./pages/SettingsPage";
 import SystemStatusPage from "./pages/SystemStatusPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
+import { PrivacyPage, TermsPage } from "./pages/LegalPages";
 import NotFound from "./pages/NotFound";
 
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -249,6 +250,8 @@ const App = () => (
             <Routes>
               {/* Public routes */}
               <Route path="/" element={<LandingPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
               <Route path="/sign-in/*" element={<SignInPage />} />
               <Route path="/sign-up/*" element={<SignUpPage />} />
 

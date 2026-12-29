@@ -18,6 +18,7 @@ export interface Source {
     date?: string;
     file?: string;
     page?: number;
+    url?: string;
   } | null;
   distance: number;
 }

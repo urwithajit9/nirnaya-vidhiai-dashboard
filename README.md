@@ -29,14 +29,14 @@
 **Nirnayo** is an enterprise-grade, AI-powered compliance intelligence platform designed specifically for international trade, customs clearance, and regulatory compliance workflows. It combines:
 
 - **RAG (Retrieval-Augmented Generation)** for context-aware regulatory Q&A
-- **ML-powered HS Code Classification** with confidence scoring
+- **HS Code Classification** with similarity scores
 - **Document Intelligence** for policy circulars, notifications, and standards
 - **Real-time Compliance Analysis** for import/export operations
 
 The platform serves **importers, exporters, customs brokers, compliance officers, and trade consultants** dealing with:
 - Indian DGFT (Directorate General of Foreign Trade) regulations
 - BIS (Bureau of Indian Standards) certifications
-- Customs notifications and duty structures
+- Customs procedures
 - HS Code (Harmonized System) tariff classifications
 - Country-specific trade restrictions and licensing requirements
 
@@ -55,7 +55,6 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - **Search Mode**: Semantic search across HS Code database
 - **Ask Mode**: Conversational queries about specific codes
 - **Chapter Mode**: Browse complete chapter details
-- Duty breakdown (BCD, IGST, SWS) per prediction
 - Policy status indicators (Free/Restricted/Prohibited)
 - Country-specific import/export flows
 
@@ -71,7 +70,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 ### 5. **System Health Dashboard**
 - Real-time backend connectivity monitoring
 - Data freshness indicators (Circulars, HS Data)
-- Service health metrics (Vector DB, OCR, Embeddings)
+- Number of documents, passages and HS codes loaded
 - Cold-start detection with manual wake-up capability
 
 ---
@@ -114,17 +113,11 @@ The platform serves **importers, exporters, customs brokers, compliance officers
                             │
             ┌───────────────┼───────────────┐
             ▼               ▼               ▼
-┌──────────────────┐ ┌─────────────┐ ┌─────────────────┐
-│  Vector Database │ │  PostgreSQL │ │  LLM Service    │
-│  (Embeddings)    │ │  (Metadata) │ │  (Qwen2.5-3B)   │
-│  - pgvector      │ │             │ │                 │
-└──────────────────┘ └─────────────┘ └─────────────────┘
-            │               │
-            ▼               ▼
-┌──────────────────┐ ┌─────────────────┐
-│  Object Storage  │ │  Task Queue     │
-│  (PDF/DOCX)      │ │  (Celery/Modal) │
-└──────────────────┘ └─────────────────┘
+┌────────────────────────┐        ┌─────────────────┐
+│  PostgreSQL + pgvector │        │  AI service     │
+│  Documents, HS codes,  │        │  (Qwen2.5-7B    │
+│  history, private text │        │   on Modal)     │
+└────────────────────────┘        └─────────────────┘
 ```
 
 ---
@@ -143,31 +136,21 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - **Clerk** - Authentication & User Management
 - **Lucide React** - Icon System
 
-### **Backend** (To be integrated)
-- **Django + Django REST Framework** - REST API
-- **Python 3.11+**
-- **Pydantic v2** - Request/Response Validation
-- **SQLAlchemy** - ORM
-- **Alembic** - Database Migrations
-- **PostgreSQL** - Primary Database
-- **Redis** - Caching Layer
+### **Backend** (`nirnaya-vidhiai-backend`)
+- **Django + Django REST Framework** on Python 3.12
+- **PostgreSQL + pgvector** on Supabase
+- **Sentence Transformers** (`all-MiniLM-L6-v2`) for embeddings
+- **Clerk** tokens checked on every request
 
-### **AI/ML Stack**
-- **LangChain** - RAG Pipeline Orchestration
-- **Qwen2.5-3B-Instruct on Modal (vLLM)** - LLM service
-- **Sentence Transformers** - Embedding Generation
-- **PostgreSQL + pgvector** - Vector Database
-- **Modal** - Serverless GPU Compute (for OCR, Embeddings)
-- **PyPDF2 / Unstructured** - Document Parsing
-- **pytesseract** - OCR Engine
+### **AI service** (`arthasetu-llm-deepseek`)
+- **Qwen2.5-7B-Instruct-AWQ** served by vLLM on a Modal T4 GPU
 
-### **Infrastructure**
-- **Docker** - Containerization
-- **Modal Functions** - Serverless Backend Functions
-- **AWS S3 / MinIO** - Object Storage
-- **GitHub Actions** - CI/CD
-- **Sentry** - Error Tracking
-- **Prometheus + Grafana** - Monitoring
+### **Data pipeline** (`vidhi-ai-nirnaya`)
+- PDF text with pypdfium2, scanned pages with Tesseract
+- A daily Modal job that loads new DGFT notices and HS policy changes
+
+### **Hosting**
+- **Cloudflare Workers** for this site, **Modal** for the backend and AI, **Supabase** for the database
 
 ---
 
@@ -377,7 +360,6 @@ The chat interface provides:
 - Enter product description → Get top 5 HS Code predictions
 - Confidence scores for each prediction
 - Policy status (Free/Restricted/Prohibited)
-- Duty breakdown (BCD, IGST, SWS)
 - Explainability: "Why this code?" reasoning
 - Country-of-origin consideration
 
@@ -426,9 +408,9 @@ Results are saved to History. Settings can download or delete them.
 - [x] Error handling and loading states
 
 ### **Phase 2: Backend Integration**
-- [ ] Django backend deployment
+- [x] Django backend deployment
 - [x] Vector database setup (pgvector)
-- [x] LLM integration (Qwen2.5-3B)
+- [x] LLM integration (Qwen2.5-7B)
 - [x] Private document upload
 - [x] HS Code prediction
 - [x] Compliance report
