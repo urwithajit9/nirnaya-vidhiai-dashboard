@@ -147,7 +147,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 
 ### **Data pipeline** (`vidhi-ai-nirnaya`)
 - PDF text with pypdfium2, scanned pages with Tesseract
-- A daily Modal job that loads new DGFT notices and HS policy changes
+- A daily job that loads new DGFT notices and HS policy changes
 
 ### **Hosting**
 - **Cloudflare Workers** for this site, **Modal** for the backend and AI, **Supabase** for the database
