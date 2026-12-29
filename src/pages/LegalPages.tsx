@@ -4,7 +4,7 @@ import { LandingFooter } from "@/components/LandingFooter";
 import { LandingNavbar } from "@/components/LandingNavbar";
 import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
 
-const UPDATED = "29 December 2026";
+const UPDATED = "30 December 2026";
 
 const linkStyle = "text-primary underline";
 const Email = () => <a href={`mailto:${CONTACT_EMAIL}`} className={linkStyle}>{CONTACT_EMAIL}</a>;
@@ -21,9 +21,9 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
   }, [title]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh">
       <LandingNavbar />
-      <main className="max-w-3xl mx-auto px-6 pt-28 pb-16 text-muted-foreground leading-relaxed space-y-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h2]:pt-6 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_strong]:text-foreground">
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-12 sm:px-6 text-muted-foreground leading-relaxed space-y-3 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_h2]:pt-6 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-2 [&_strong]:text-foreground">
         <h1 className="text-3xl font-bold text-foreground">{title}</h1>
         <p className="text-sm">Last updated: {UPDATED}</p>
         {children}
@@ -72,7 +72,7 @@ export function PrivacyPage() {
       <p>These providers may process your data outside India.</p>
 
       <h2>Cookies</h2>
-      <p>We use cookies and browser storage that are needed to keep you signed in and remember the menu's state. We do not use advertising or analytics cookies.</p>
+      <p>We use cookies and browser storage that are needed to keep you signed in and remember your theme and the menu's state. We do not use advertising or analytics cookies.</p>
 
       <h2>How long we keep it, and how to delete it</h2>
       <ul>

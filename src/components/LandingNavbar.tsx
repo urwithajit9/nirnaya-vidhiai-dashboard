@@ -1,58 +1,70 @@
-import { Link } from "react-router-dom";
-import { Zap } from "lucide-react";
+import { useState } from "react";
 import { Show, UserButton } from "@clerk/react";
+import { Menu } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { APP_NAME } from "@/lib/constants";
 
-const navLinks = [
-  { label: "Home", to: "/" },
-  { label: "Chat", to: "/chat" },
-  { label: "HS Code Explorer", to: "/hs-explorer" },
+const LINKS = [
+  { label: "Policy chat", to: "/chat" },
+  { label: "HS codes", to: "/hs-explorer" },
+  { label: "Compliance report", to: "/compliance" },
 ];
 
 export function LandingNavbar() {
-  return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass-card rounded-none border-t-0 border-x-0">
-      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center glow-primary">
-            <Zap className="w-4 h-4 text-primary-foreground" />
-          </div>
-          <div>
-            <span className="text-sm font-bold text-foreground">{APP_NAME}</span>
-            <span className="text-[10px] text-muted-foreground ml-1.5">{APP_TAGLINE}</span>
-          </div>
-        </Link>
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
-        <div className="hidden md:flex items-center gap-1">
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-[hsl(var(--glass-hover))]"
-            >
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2">
+        <Link to="/" aria-label={`${APP_NAME} home`} className="rounded-lg"><Logo /></Link>
+
+        <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
+          {LINKS.map((link) => (
+            <Link key={link.to} to={link.to} className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               {link.label}
             </Link>
           ))}
-        </div>
+        </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
           <Show when="signed-in">
-            <Button asChild variant="outline" size="sm" className="rounded-xl border-primary/30 text-primary hover:bg-primary/10 text-xs">
-              <Link to="/hs-explorer">Dashboard</Link>
-            </Button>
-            <UserButton appearance={{ elements: { avatarBox: "w-8 h-8 rounded-full border border-primary/30" } }} />
+            <Button asChild size="sm" className="hidden sm:inline-flex"><Link to="/chat">Open the app</Link></Button>
+            <UserButton />
           </Show>
           <Show when="signed-out">
-            <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground">
-              <Link to="/sign-in">Sign In</Link>
-            </Button>
-            <Button asChild size="sm" className="rounded-xl glow-primary text-xs">
-              <Link to="/sign-up">Get Started</Link>
-            </Button>
+            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link to="/sign-in">Sign in</Link></Button>
+            <Button asChild size="sm" className="hidden sm:inline-flex"><Link to="/sign-up">Get started</Link></Button>
           </Show>
+
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Open menu" className="lg:hidden"><Menu /></Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="flex w-72 flex-col gap-1">
+              <SheetTitle className="mb-4">Menu</SheetTitle>
+              <SheetDescription className="sr-only">Pages on this site</SheetDescription>
+              {LINKS.map((link) => (
+                <Link key={link.to} to={link.to} onClick={close} className="rounded-lg px-3 py-2.5 font-medium hover:bg-accent">{link.label}</Link>
+              ))}
+              <div className="mt-4 grid gap-2">
+                <Show when="signed-in">
+                  <Button asChild><Link to="/chat" onClick={close}>Open the app</Link></Button>
+                </Show>
+                <Show when="signed-out">
+                  <Button asChild><Link to="/sign-up" onClick={close}>Get started</Link></Button>
+                  <Button asChild variant="outline"><Link to="/sign-in" onClick={close}>Sign in</Link></Button>
+                </Show>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-    </nav>
+    </header>
   );
 }

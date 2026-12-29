@@ -24,6 +24,8 @@ export interface HSCode {
   hs_code: string;
   description: string;
   policy: string | null;
+  /** Only in search results. */
+  policy_conditions?: string | null;
 }
 
 export interface HSSearchResponse {
@@ -37,9 +39,25 @@ export interface HSAnalyzeResponse {
   sources: Source[];
 }
 
+/** What the official schedule says about one code. The AI has no part in it. */
+export interface OfficialPolicy {
+  hs_code: string;
+  path: string;
+  schedule_type: ScheduleType;
+  policy: string | null;
+  policy_conditions: string | null;
+  notification: string | null;
+  notification_date: string | null;
+  status: "free" | "conditions" | "restricted" | "prohibited" | "unknown";
+  message: string;
+  requirements: string[];
+}
+
 export interface HSAskResponse {
   answer: string;
   sources: Source[];
+  /** One entry for each eight-digit code in the question. Missing in answers saved before 30 December 2026. */
+  policies?: OfficialPolicy[];
 }
 
 export interface HSChapterResponse {

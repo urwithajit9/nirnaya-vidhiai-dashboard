@@ -1,174 +1,186 @@
-import { useState, useRef, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Send, AlertCircle, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useUser } from "@clerk/react";
+import { ArrowRight, FolderLock, Landmark, PackageSearch, SquarePen, Stamp } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AiAnswer } from "@/components/AiAnswer";
+import { Composer } from "@/components/Composer";
+import { ErrorNote } from "@/components/ErrorNote";
+import { FlowSwitch } from "@/components/FlowSwitch";
+import { LogoMark } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Waiting } from "@/components/Waiting";
 import { useApiHeaders } from "@/lib/api";
-import { AiText } from "@/components/AiText";
-import { SourceList } from "@/components/SourceList";
-import type { AskRequest, AskResponse, Source } from "@/types/system";
+import type { HSAskResponse, ScheduleType } from "@/types/hs";
+import type { AskRequest, AskResponse } from "@/types/system";
+import { findHsCode } from "@/utils/text";
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-  sources?: Source[];
+interface Question {
+  text: string;
+  /** Set when the question has an HS code. It then goes to the service that also reads the official schedule. */
+  schedule: ScheduleType | null;
+  useMyDocuments: boolean;
 }
 
-const container = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.05 } } };
-const item = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } };
+interface Turn {
+  question: Question;
+  result?: AskResponse | HSAskResponse;
+  error?: unknown;
+}
+
+const EXAMPLES = [
+  "What is an Advance Authorisation?",
+  "What is the import policy for silver under 71069221?",
+  "Who needs an Importer-Exporter Code (IEC)?",
+];
+
+const SHORTCUTS = [
+  { to: "/hs-explorer?mode=predict", icon: PackageSearch, title: "Find an HS code", description: "Describe a product and compare the closest codes" },
+  { to: "/compliance", icon: Stamp, title: "Create a compliance report", description: "Policy, conditions and sources for one product" },
+  { to: "/documents", icon: FolderLock, title: "Use your own PDFs", description: "Ask about a contract, invoice or licence" },
+];
 
 export default function ChatPage() {
-  const [showSources, setShowSources] = useState(true);
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [useMyDocuments, setUseMyDocuments] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { user } = useUser();
   const { apiPost } = useApiHeaders();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [input, setInput] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [useMyDocuments, setUseMyDocuments] = useState(false);
+  const [flow, setFlow] = useState<ScheduleType>("import");
+  const [loading, setLoading] = useState(false);
+  const latest = useRef<HTMLLIElement>(null);
+
+  const hsCode = useMyDocuments ? null : findHsCode(input);
+  const isEmpty = turns.length === 0;
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    // Show the new question at the top, so that a long answer is read from its start.
+    latest.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [turns.length]);
 
-  const handleSend = async () => {
-    const query = input.trim();
-    if (!query || loading) return;
-
-    setInput("");
-    setError(null);
-    setMessages((prev) => [...prev, { role: "user", content: query }]);
+  const request = async (question: Question) => {
+    const finish = (outcome: Partial<Turn>) => setTurns((all) => [...all.slice(0, -1), { question, ...outcome }]);
     setLoading(true);
-
+    finish({});
     try {
-      const res = await apiPost<AskResponse>("/ask", { query, use_my_documents: useMyDocuments } satisfies AskRequest);
-
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: res.answer, sources: res.sources },
-      ]);
-    } catch (err) {
-      setError((err as Error).message || "Failed to get response. Please try again.");
+      const result = question.schedule
+        ? await apiPost<HSAskResponse>("/hs/ask/", { question: question.text, schedule_type: question.schedule })
+        : await apiPost<AskResponse>("/ask", { query: question.text, use_my_documents: question.useMyDocuments } satisfies AskRequest);
+      finish({ result });
+    } catch (error) {
+      finish({ error });
     } finally {
       setLoading(false);
     }
   };
 
-  const latestSources = [...messages].reverse().find((m) => m.sources?.length)?.sources;
+  const send = (text: string) => {
+    if (loading) return;
+    const schedule = !useMyDocuments && findHsCode(text) ? flow : null;
+    const question = { text: text.trim(), schedule, useMyDocuments };
+    setInput("");
+    setTurns((all) => [...all, { question }]);
+    request(question);
+  };
 
   return (
-    <motion.div variants={container} initial="hidden" animate="show" className="flex gap-6 h-[calc(100vh-8rem)]">
-      {/* Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <motion.div variants={item} className="mb-4">
-          <h2 className="text-2xl font-bold text-foreground">RAG Chat</h2>
-          <p className="text-muted-foreground text-sm mt-1">Answers from the Foreign Trade Policy, Customs Manual and DGFT notices</p>
-        </motion.div>
-
-        {/* Messages */}
-        <div className="flex-1 overflow-auto space-y-4 mb-4">
-          {messages.length === 0 && !loading && (
-            <div className="flex-1 flex items-center justify-center h-full">
-              <div className="text-center">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                  <Send className="w-8 h-8 text-primary/30" />
-                </div>
-                <p className="text-muted-foreground text-sm">Ask a question about trade policies or regulations</p>
-              </div>
-            </div>
-          )}
-          {messages.map((msg, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05 }}
-              className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-            >
-              <div className={`max-w-[80%] rounded-2xl p-4 ${
-                msg.role === "user"
-                  ? "bg-primary/15 border border-primary/20 text-foreground"
-                  : "glass-card text-foreground"
-              }`}>
-                {msg.role === "user" ? (
-                  <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.content}</p>
-                ) : (
-                  <AiText>{msg.content}</AiText>
-                )}
-                {msg.sources && msg.sources.length > 0 && (
-                  // The side panel is hidden on smaller screens.
-                  <details className="mt-3 pt-3 border-t border-[hsl(var(--glass-border))] xl:hidden">
-                    <summary className="text-xs text-primary cursor-pointer mb-2">Sources ({msg.sources.length})</summary>
-                    <SourceList sources={msg.sources} />
-                  </details>
-                )}
-              </div>
-            </motion.div>
-          ))}
-          {loading && (
-            <div className="flex justify-start">
-              <div className="glass-card rounded-2xl p-4 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 text-primary animate-spin" />
-                <span className="text-sm text-muted-foreground">Thinking…</span>
-              </div>
-            </div>
-          )}
-          {error && (
-            <div className="flex justify-start">
-              <div className="rounded-2xl p-4 bg-destructive/10 border border-destructive/20 flex items-center gap-2 max-w-[80%]">
-                <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
-                <span className="text-sm text-destructive">{error}</span>
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
+      {isEmpty ? (
+        <div className="pb-6 pt-6 text-center sm:pt-[12vh]">
+          <LogoMark className="mx-auto mb-5 size-11" />
+          <h1 className="text-2xl font-bold sm:text-4xl">What do you need to check{user?.firstName ? `, ${user.firstName}` : ""}?</h1>
+          <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground sm:text-base">
+            Ask about Indian trade policy or an HS code. Every answer shows the official documents behind it.
+          </p>
         </div>
+      ) : (
+        <>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h1 className="text-lg font-bold">Policy chat</h1>
+            <Button variant="outline" size="sm" onClick={() => setTurns([])} disabled={loading}>
+              <SquarePen />New chat
+            </Button>
+          </div>
+          <ol className="flex-1 space-y-10 pb-8">
+            {turns.map((turn, index) => (
+              <li key={index} ref={index === turns.length - 1 ? latest : undefined} className="scroll-mt-20 space-y-5">
+                <p className="ml-auto w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-4 py-2.5 text-[15px]">
+                  {turn.question.text}
+                </p>
+                <div className="flex gap-3">
+                  <LogoMark className="hidden size-7 sm:block" />
+                  <div className="min-w-0 flex-1">
+                    {turn.result ? (
+                      <AiAnswer {...turn.result} />
+                    ) : turn.error ? (
+                      <ErrorNote error={turn.error} onRetry={!loading && index === turns.length - 1 ? () => request(turn.question) : undefined} />
+                    ) : (
+                      <Waiting message={turn.question.schedule ? "Checking the official schedule and notices" : "Searching the official documents"} />
+                    )}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
 
-        <label className="flex items-center gap-2 mb-2 text-xs text-muted-foreground cursor-pointer w-fit">
-          <Switch checked={useMyDocuments} onCheckedChange={setUseMyDocuments} />
-          Use my documents
-        </label>
-
-        {/* Input */}
-        <motion.div variants={item} className="glass-card p-3 flex gap-3">
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
-            maxLength={1000}
-            placeholder="Ask about trade policies and regulations..."
-            className="bg-transparent border-0 focus-visible:ring-0 text-sm"
-            disabled={loading}
-          />
-          <Button
-            onClick={handleSend}
-            disabled={loading || !input.trim()}
-            className="rounded-xl bg-primary hover:bg-primary/90 px-4 shrink-0 glow-primary"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          </Button>
-        </motion.div>
+      <div className={isEmpty ? "" : "sticky bottom-0 z-10 -mx-1 bg-gradient-to-t from-background via-background to-transparent px-1 pb-4 pt-6"}>
+        <Composer
+          label="Your question"
+          placeholder={isEmpty ? "e.g. Can I import used machinery?" : "Ask another question"}
+          value={input}
+          onChange={setInput}
+          onSubmit={() => send(input)}
+          pending={loading}
+          submitLabel="Send question"
+          rows={isEmpty ? 2 : 1}
+        >
+          <label className="flex h-9 cursor-pointer items-center gap-2 px-2 text-xs font-semibold text-muted-foreground">
+            <Switch checked={useMyDocuments} onCheckedChange={setUseMyDocuments} />
+            Use my documents
+          </label>
+          {hsCode && <FlowSwitch value={flow} onChange={setFlow} />}
+        </Composer>
+        {hsCode ? (
+          <p className="mt-2 flex items-start gap-1.5 px-2 text-xs text-muted-foreground">
+            <Landmark className="mt-px size-3.5 shrink-0 text-primary" />
+            HS code found. The official {flow} schedule will be shown with the answer.
+          </p>
+        ) : (
+          !isEmpty && <p className="mt-2 px-2 text-center text-xs text-muted-foreground">Each question is answered on its own, so name the product or code again.</p>
+        )}
       </div>
 
-      {/* Source Drawer */}
-      {showSources && (
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="w-80 glass-card p-4 overflow-auto shrink-0 hidden xl:block"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-foreground">Sources</h3>
-            <button onClick={() => setShowSources(false)} className="text-xs text-muted-foreground hover:text-foreground">Hide</button>
-          </div>
-          {latestSources ? (
-            <SourceList sources={latestSources} />
-          ) : (
-            <p className="text-xs text-muted-foreground">Sources will appear here after you receive an answer.</p>
-          )}
-        </motion.div>
+      {isEmpty && (
+        <>
+          <ul aria-label="Example questions" className="mt-4 flex flex-wrap justify-center gap-2">
+            {EXAMPLES.map((example) => (
+              <li key={example}>
+                <button type="button" onClick={() => send(example)} className="rounded-full border border-border bg-card px-3.5 py-2 text-left text-xs font-medium transition-colors hover:border-primary/50 sm:text-[13px]">
+                  {example}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-3">
+            {SHORTCUTS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="surface group flex h-full items-start gap-3 p-4 transition-colors hover:border-primary/50 sm:flex-col">
+                  <item.icon className="size-5 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 text-sm font-semibold">
+                      {item.title}
+                      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{item.description}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </motion.div>
+    </div>
   );
 }

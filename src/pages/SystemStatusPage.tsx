@@ -1,77 +1,68 @@
-import { Activity, CheckCircle2, Cpu, Database, FileText, Layers, Search, XCircle } from "lucide-react";
+import { CircleCheck, CircleX, Database, FileText, Layers, Loader2, PackageSearch, Server } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { useSystemStatus } from "@/hooks/useSystemStatus";
-import { APP_VERSION } from "@/lib/constants";
 import { formatDate } from "@/utils/format";
 
-const count = (value?: number) => value?.toLocaleString("en-IN") ?? "—";
-const day = (value?: string | null) => (value ? formatDate(value) : "—");
+const count = (value?: number) => value?.toLocaleString("en-IN") ?? "–";
+const day = (value?: string | null) => (value ? formatDate(value) : "–");
 
 export default function SystemStatusPage() {
   const { data, isPending, isError } = useSystemStatus();
 
   const stats = [
-    { label: "Documents", value: count(data?.documents), icon: FileText },
+    { label: "Official documents", value: count(data?.documents), icon: FileText },
     { label: "Searchable passages", value: count(data?.passages), icon: Layers },
-    { label: "Eight-digit HS codes", value: count(data?.hs_codes), icon: Search },
+    { label: "Eight-digit HS codes", value: count(data?.hs_codes), icon: PackageSearch },
   ];
 
   const services = [
-    { label: "Backend API", icon: Cpu, ok: !isError },
+    { label: "Nirnayo service", icon: Server, ok: !isError },
     { label: "Database", icon: Database, ok: data?.database === "ok" },
   ];
 
-  const details = [
-    { label: "Latest document issued", value: day(data?.latest_document_date) },
-    { label: "HS data updated", value: day(data?.hs_data_last_updated) },
-    { label: "API base URL", value: import.meta.env.VITE_API_BASE_URL || "Not configured" },
-    { label: "Version", value: APP_VERSION },
+  const dates = [
+    { label: "Newest document issued", value: day(data?.latest_document_date) },
+    { label: "HS schedule updated", value: day(data?.hs_data_last_updated) },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">System Status</h2>
-        <p className="text-muted-foreground text-sm mt-1">Backend connectivity and data coverage</p>
-      </div>
+      <PageHeader title="System status" description="Whether the service is running, and how current its data is" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {stats.map((s) => (
-          <div key={s.label} className="glass-card p-5">
-            <s.icon className="w-5 h-5 text-primary mb-3" />
-            <p className="text-2xl font-bold text-foreground">{s.value}</p>
-            <p className="text-xs text-muted-foreground mt-1">{s.label}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="glass-card p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <Activity className="w-4 h-4 text-primary" />
-          Services and data
-        </h3>
-        {services.map((s) => (
-          <div key={s.label} className="flex justify-between items-center py-2 px-3 rounded-xl bg-[hsl(var(--glass))]">
-            <span className="text-sm text-muted-foreground flex items-center gap-2">
-              <s.icon className="w-4 h-4" />
-              {s.label}
-            </span>
+      <ul className="surface divide-y divide-border">
+        {services.map((service) => (
+          <li key={service.label} className="flex items-center justify-between gap-4 p-4 text-sm sm:px-5">
+            <span className="flex items-center gap-3 font-semibold"><service.icon className="size-5 text-muted-foreground" />{service.label}</span>
             {isPending ? (
-              <span className="text-xs text-muted-foreground">Checking…</span>
+              <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-4 animate-spin" />Checking</span>
+            ) : service.ok ? (
+              <span className="flex items-center gap-1.5 font-semibold text-success"><CircleCheck className="size-4" />Working</span>
             ) : (
-              <span className={`text-xs font-medium flex items-center gap-1.5 ${s.ok ? "text-success" : "text-destructive"}`}>
-                {s.ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                {s.ok ? "Online" : "Unavailable"}
-              </span>
+              <span className="flex items-center gap-1.5 font-semibold text-destructive"><CircleX className="size-4" />Unavailable</span>
             )}
-          </div>
+          </li>
         ))}
-        {details.map((d) => (
-          <div key={d.label} className="flex justify-between items-center py-2 px-3 rounded-xl bg-[hsl(var(--glass))]">
-            <span className="text-sm text-muted-foreground">{d.label}</span>
-            <span className="text-xs font-mono text-foreground">{d.value}</span>
-          </div>
-        ))}
-      </div>
+      </ul>
+
+      <section className="surface p-4 sm:p-5">
+        <h2 className="text-sm font-semibold">Data loaded</h2>
+        <dl className="mt-4 grid gap-5 sm:grid-cols-3">
+          {stats.map((stat) => (
+            <div key={stat.label}>
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><stat.icon className="size-3.5" />{stat.label}</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <dl className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
+          {dates.map((date) => (
+            <div key={date.label} className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{date.label}</dt>
+              <dd className="font-semibold tabular-nums">{date.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }

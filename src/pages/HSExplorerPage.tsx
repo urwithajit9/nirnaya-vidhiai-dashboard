@@ -1,590 +1,252 @@
-import { Link } from "react-router-dom";
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import {
-  Search,
-  ChevronDown,
-  TrendingUp,
-  AlertTriangle,
-  Ban,
-  FileSearch,
-  MessageSquare,
-  BookOpen,
-} from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { BookOpenText, ChevronDown, ListTree, MessageCircleQuestion, PackageSearch, SearchX, Sparkles, Stamp, TextSearch } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AiAnswer } from "@/components/AiAnswer";
 import { AiText } from "@/components/AiText";
-import { SourceList } from "@/components/SourceList";
+import { Composer } from "@/components/Composer";
+import { ErrorNote } from "@/components/ErrorNote";
+import { FlowSwitch } from "@/components/FlowSwitch";
+import { HsCode } from "@/components/HsCode";
+import { PageHeader } from "@/components/PageHeader";
+import { PolicyBadge } from "@/components/PolicyBadge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Waiting } from "@/components/Waiting";
 import { useApiHeaders } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type {
-  HSAnalyzeResponse,
-  HSAskResponse,
-  HSChapterResponse,
-  HSPredictResponse,
-  HSSearchResponse,
-  ScheduleType,
+  HSAnalyzeResponse, HSAskResponse, HSChapterResponse, HSPrediction, HSPredictResponse, HSSearchResponse, ScheduleType,
 } from "@/types/hs";
 
-type Mode = "predict" | "search" | "ask" | "chapter";
-
-const FLOW_OPTIONS = [
-  { value: "import", label: "Import" },
-  { value: "export", label: "Export" },
+const MODES = [
+  { value: "predict", label: "Find a code", icon: PackageSearch },
+  { value: "search", label: "Search", icon: TextSearch },
+  { value: "ask", label: "Ask", icon: MessageCircleQuestion },
+  { value: "chapter", label: "Browse", icon: BookOpenText },
 ];
 
-function PolicyBadge({ policy }: { policy: string | null }) {
-  // An unknown policy must never look like "Free".
-  const styles: Record<string, { color: string; icon: typeof TrendingUp }> = {
-    free: { color: "text-success border-success/30 bg-success/10", icon: TrendingUp },
-    prohibited: { color: "text-destructive border-destructive/30 bg-destructive/10", icon: Ban },
-  };
-  const { color, icon: Icon } = styles[policy?.toLowerCase() ?? ""] ?? {
-    color: "text-warning border-warning/30 bg-warning/10",
-    icon: AlertTriangle,
-  };
+function Prediction({ prediction, rank, reason, product, flow }: {
+  prediction: HSPrediction;
+  rank: number;
+  reason?: string | null;
+  product: string;
+  flow: ScheduleType;
+}) {
+  const [open, setOpen] = useState(rank === 1);
+  const { apiPost } = useApiHeaders();
+  const analysis = useMutation({
+    mutationFn: () => apiPost<HSAnalyzeResponse>("/hs/analyze/", { hs_code: prediction.hs_code, schedule_type: flow }),
+  });
+
   return (
-    <Badge variant="outline" className={`mt-2 ${color}`}>
-      <Icon className="w-3 h-3 mr-1" />
-      {policy ?? "Policy not recorded"}
-    </Badge>
+    <li className={cn("surface overflow-hidden", rank === 1 && "border-primary/50")}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-inset focus-visible:ring-offset-0 sm:p-5">
+        <span className="min-w-0 flex-1 space-y-1.5">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <HsCode code={prediction.hs_code} className="text-lg" />
+            <PolicyBadge policy={prediction.policy} conditions={prediction.policy_conditions} />
+            {rank === 1 && <span className="text-xs font-semibold text-primary">Closest match</span>}
+          </span>
+          <span className="block text-sm text-muted-foreground">{prediction.path}</span>
+        </span>
+        <ChevronDown className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div className="space-y-5 border-t border-border p-4 sm:p-5">
+          {reason && (
+            <div>
+              <h2 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Sparkles className="size-3.5 text-primary" />Why this code</h2>
+              <AiText>{reason}</AiText>
+            </div>
+          )}
+          {prediction.policy_conditions && (
+            <div>
+              <h2 className="mb-1.5 text-xs font-semibold text-muted-foreground">Official conditions</h2>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{prediction.policy_conditions}</p>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" asChild>
+              <Link to={`/compliance?${new URLSearchParams({ code: prediction.hs_code, flow, product })}`}><Stamp />Compliance report</Link>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => analysis.mutate()} disabled={analysis.isPending}>
+              <Sparkles />{analysis.data ? "Explain again" : "Explain the policy"}
+            </Button>
+            <span className="text-xs text-muted-foreground">Similarity {prediction.score.toFixed(2)}</span>
+          </div>
+          {analysis.isPending && <Waiting message="Reading the policy for this code" />}
+          {analysis.isError && <ErrorNote error={analysis.error} />}
+          {analysis.data && !analysis.isPending && (
+            <div className="border-t border-border pt-5"><AiAnswer answer={analysis.data.ai_explanation} sources={analysis.data.sources} /></div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function AiOverview({ title, children }: { title: string; children: string }) {
+  return (
+    <section className="surface p-4 sm:p-5">
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" />{title}</h2>
+      <AiText>{children}</AiText>
+    </section>
   );
 }
 
 export default function HSExplorerPage() {
   const { apiGet, apiPost } = useApiHeaders();
+  const [params, setParams] = useSearchParams();
+  const mode = MODES.find((m) => m.value === params.get("mode"))?.value ?? "predict";
 
-  const [mode, setMode] = useState<Mode>("predict");
-
-  const [description, setDescription] = useState("");
   const [flow, setFlow] = useState<ScheduleType>("import");
-
+  const [description, setDescription] = useState("");
   const [query, setQuery] = useState("");
   const [question, setQuestion] = useState("");
-  const [chapter, setChapter] = useState(85);
+  const [chapter, setChapter] = useState("85");
 
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [analysisMap, setAnalysisMap] = useState<Record<string, HSAnalyzeResponse>>({});
-
-  useEffect(() => {
-    setExpanded(null);
-    setAnalysisMap({});
-  }, [mode]);
-
-  /* ===================== PREDICT ===================== */
-
-  const predictMutation = useMutation({
-    mutationFn: () =>
-      apiPost<HSPredictResponse>("/hs/predict/", { description, schedule_type: flow }),
-    onSuccess: () => {
-      setExpanded(null);
-      setAnalysisMap({});
-    },
+  const predict = useMutation({
+    mutationFn: (product: string) => apiPost<HSPredictResponse>("/hs/predict/", { description: product, schedule_type: flow }),
   });
-
-  /* ===================== SEARCH ===================== */
-
-  const searchMutation = useMutation({
-    mutationFn: () =>
-      apiPost<HSSearchResponse>("/hs/search/", { query, schedule_type: flow }),
+  const search = useMutation({
+    mutationFn: () => apiPost<HSSearchResponse>("/hs/search/", { query, schedule_type: flow }),
   });
-
-  /* ===================== ASK ===================== */
-
-  const askMutation = useMutation({
-    mutationFn: () =>
-      apiPost<HSAskResponse>("/hs/ask/", { question, schedule_type: flow }),
+  const ask = useMutation({
+    mutationFn: () => apiPost<HSAskResponse>("/hs/ask/", { question, schedule_type: flow }),
   });
-
-  /* ===================== ANALYZE ===================== */
-
-  const analyzeMutation = useMutation({
-    mutationFn: (hs_code: string) =>
-      apiPost<HSAnalyzeResponse>("/hs/analyze/", { hs_code, schedule_type: flow }),
-    onSuccess: (data, hs_code) => {
-      setAnalysisMap((prev) => ({
-        ...prev,
-        [hs_code]: data,
-      }));
-    },
+  const browse = useMutation({
+    mutationFn: () => apiGet<HSChapterResponse>(`/hs/chapter/${Number(chapter)}/?schedule_type=${flow}`),
   });
-
-  /* ===================== CHAPTER ===================== */
-
-  const chapterMutation = useMutation({
-    mutationFn: () => apiGet<HSChapterResponse>(`/hs/chapter/${chapter}/?schedule_type=${flow}`),
-  });
-
-  /* ===================== SAFE DATA ===================== */
-
-  const predictions = predictMutation.data?.predictions ?? [];
 
   // Results belong to one schedule, so clear them when the direction changes.
-  const changeFlow = (value: string) => {
-    setFlow(value as ScheduleType);
-    [predictMutation, searchMutation, askMutation, analyzeMutation, chapterMutation].forEach((m) => m.reset());
-    setAnalysisMap({});
+  const changeFlow = (value: ScheduleType) => {
+    setFlow(value);
+    [predict, search, ask, browse].forEach((mutation) => mutation.reset());
+  };
+  const flowSwitch = <FlowSwitch value={flow} onChange={changeFlow} />;
+
+  const openChapter = (event: FormEvent) => {
+    event.preventDefault();
+    browse.mutate();
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-6"
-    >
-      <h2 className="text-2xl font-bold">HS Code Explorer</h2>
+    <div className="space-y-6">
+      <PageHeader title="HS codes" description="Find the right code for a product, then see its official import or export policy" />
 
-      {/* MODE SWITCH */}
-      <div className="flex gap-2 flex-wrap">
-        <ModeButton
-          icon={Search}
-          active={mode === "predict"}
-          onClick={() => setMode("predict")}
-        >
-          Predict
-        </ModeButton>
-        <ModeButton
-          icon={FileSearch}
-          active={mode === "search"}
-          onClick={() => setMode("search")}
-        >
-          Search
-        </ModeButton>
-        <ModeButton
-          icon={MessageSquare}
-          active={mode === "ask"}
-          onClick={() => setMode("ask")}
-        >
-          Ask
-        </ModeButton>
-        <ModeButton
-          icon={BookOpen}
-          active={mode === "chapter"}
-          onClick={() => setMode("chapter")}
-        >
-          Chapter
-        </ModeButton>
-      </div>
+      <Tabs value={mode} onValueChange={(value) => setParams({ mode: value }, { replace: true })}>
+        <TabsList className="grid h-auto w-full grid-cols-4 rounded-xl sm:inline-grid sm:w-auto">
+          {MODES.map((m) => (
+            <TabsTrigger key={m.value} value={m.value} className="flex-col gap-1 rounded-lg px-2 py-2 text-xs font-semibold data-[state=active]:bg-card dark:data-[state=active]:bg-input sm:flex-row sm:gap-2 sm:px-4 sm:text-sm">
+              <m.icon className="size-4" />
+              {m.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {/* ===================== PREDICT ===================== */}
-
-      {mode === "predict" && (
-        <div className="glass-card p-6 space-y-4">
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the product..."
-            rows={4}
-          />
-
-          <SelectBox
-            label="Trade direction"
-            value={flow}
-            onChange={changeFlow}
-            options={FLOW_OPTIONS}
-          />
-
-          <Button
-            onClick={() => predictMutation.mutate()}
-            className="w-full"
-            disabled={description.length < 3 || predictMutation.isPending}
-          >
-            {predictMutation.isPending ? "Predicting..." : "Predict HS Code"}
-          </Button>
-
-          {predictMutation.isPending && (
-            <LoadingMessage message="Analyzing your product description..." />
+        <TabsContent value="predict" className="mt-5 space-y-5">
+          <Composer label="Product description" placeholder="Describe the product: what it is, what it is made of and what it is used for" value={description} onChange={setDescription} onSubmit={() => predict.mutate(description)} pending={predict.isPending} submitLabel="Find HS codes">
+            {flowSwitch}
+          </Composer>
+          {predict.isPending && <Waiting message="Comparing your product with the official schedule" />}
+          {predict.isError && <ErrorNote error={predict.error} onRetry={() => predict.mutate(predict.variables)} />}
+          {predict.data && !predict.isPending && (
+            predict.data.predictions.length > 0 ? (
+              <ol className="space-y-3">
+                {predict.data.predictions.slice(0, 5).map((prediction, index) => (
+                  <Prediction
+                    key={`${predict.submittedAt}-${prediction.hs_code}`}
+                    prediction={prediction}
+                    rank={index + 1}
+                    reason={index === 0 ? predict.data.explanation : null}
+                    product={predict.variables}
+                    flow={flow}
+                  />
+                ))}
+              </ol>
+            ) : (
+              <EmptyState icon={SearchX} title="No close match" description="Add the material, the use or the type of product, then try again." />
+            )
           )}
-          {predictMutation.error && (
-            <ErrorBlock message={(predictMutation.error as Error).message} />
-          )}
+        </TabsContent>
 
-          {predictions.slice(0, 5).map((pred, idx) => {
-            const analysis = analysisMap[pred.hs_code];
-            const isOpen = expanded === pred.hs_code;
-
-            return (
-              <div key={pred.hs_code} className="glass-card mt-3">
-                <button
-                  onClick={() => setExpanded(isOpen ? null : pred.hs_code)}
-                  className="w-full p-4 flex justify-between items-start hover:bg-muted/50 transition-colors"
-                >
-                  <div className="text-left">
-                    <div className="font-mono font-bold text-primary">
-                      #{idx + 1} {pred.hs_code}
-                    </div>
-                    <p className="text-sm mt-1">{pred.path}</p>
-                    <PolicyBadge policy={pred.policy} />
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <div className="text-xs text-muted-foreground whitespace-nowrap">
-                      Similarity {pred.score.toFixed(2)}
-                    </div>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform ${
-                        isOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </div>
-                </button>
-
-                {isOpen && (
-                  <div className="p-4 border-t space-y-3">
-                    {pred.policy_conditions && (
-                      <div className="glass-card p-3 bg-muted/30">
-                        <h5 className="text-xs font-semibold text-muted-foreground mb-2">
-                          Policy conditions
-                        </h5>
-                        <p className="text-sm">{pred.policy_conditions}</p>
-                      </div>
-                    )}
-
-                    {idx === 0 && predictMutation.data?.explanation && (
-                      <div className="glass-card p-3 bg-muted/30">
-                        <h5 className="text-xs font-semibold text-muted-foreground mb-2">
-                          Why this code?
-                        </h5>
-                        <AiText>{predictMutation.data.explanation}</AiText>
-                      </div>
-                    )}
-
-                    <Button variant="outline" size="sm" asChild className="mr-2">
-                      <Link to={`/compliance?${new URLSearchParams({ code: pred.hs_code, flow, product: description })}`}>
-                        Compliance report
-                      </Link>
-                    </Button>
-
-                    {/* Deep Analysis Button */}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => analyzeMutation.mutate(pred.hs_code)}
-                      disabled={analyzeMutation.isPending}
-                    >
-                      {analyzeMutation.isPending
-                        ? "Analyzing..."
-                        : analysis
-                          ? "Refresh AI Analysis"
-                          : "Deep AI Analysis"}
-                    </Button>
-
-                    {analyzeMutation.error && (
-                      <ErrorBlock message={(analyzeMutation.error as Error).message} />
-                    )}
-
-                    {/* Loading state for analysis */}
-                    {analyzeMutation.isPending &&
-                      !analysis && (
-                        <div className="glass-card p-4 bg-muted/30 flex items-center gap-3">
-                          <div className="w-5 h-5 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
-                          <span className="text-sm text-muted-foreground">
-                            Generating deep analysis...
-                          </span>
-                        </div>
-                      )}
-
-                    {/* Analysis Result (Cached) */}
-                    {analysis && (
-                      <div className="glass-card p-4 bg-primary/5">
-                        <h5 className="text-xs font-semibold text-primary mb-2">
-                          AI Analysis
-                        </h5>
-                        <AiText>{analysis.ai_explanation}</AiText>
-                        {analysis.sources.length > 0 && (
-                          <div className="mt-4">
-                            <SourceList sources={analysis.sources} />
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {predictMutation.isSuccess &&
-            predictions.length === 0 && (
-              <div className="text-center text-muted-foreground py-8">
-                No predictions found. Try a different description.
-              </div>
-            )}
-        </div>
-      )}
-
-      {/* ===================== SEARCH ===================== */}
-
-      {mode === "search" && (
-        <SectionCard>
-          <Textarea
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search HS codes..."
-            rows={3}
-          />
-
-          <SelectBox
-            label="Trade direction"
-            value={flow}
-            onChange={changeFlow}
-            options={FLOW_OPTIONS}
-          />
-
-          <Button
-            onClick={() => searchMutation.mutate()}
-            disabled={searchMutation.isPending || query.length < 2}
-          >
-            {searchMutation.isPending ? "Searching..." : "Search"}
-          </Button>
-
-          {searchMutation.isPending && (
-            <LoadingMessage message="Searching HS code database..." />
-          )}
-
-          {searchMutation.error && (
-            <ErrorBlock message={(searchMutation.error as Error).message} />
-          )}
-
-          {searchMutation.data && (
-            <div className="space-y-4">
-              {/* AI Summary */}
-              {searchMutation.data.ai_summary && (
-                <div className="glass-card p-4 bg-primary/5">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
-                    AI Summary
-                  </h4>
-                  <AiText>{searchMutation.data.ai_summary}</AiText>
-                </div>
-              )}
-
-              {/* Search Results */}
-              {searchMutation.data.results &&
-              searchMutation.data.results.length > 0 ? (
-                <div className="space-y-3">
-                  <h4 className="font-semibold text-sm text-muted-foreground">
-                    Found {searchMutation.data.results.length} result(s)
-                  </h4>
-                  {searchMutation.data.results.map((r) => (
-                    <div key={r.hs_code} className="glass-card p-4">
-                      <div className="font-mono font-bold">{r.hs_code}</div>
-                      <p className="text-sm">{r.description}</p>
-                      {r.hs_code.length === 8 && <PolicyBadge policy={r.policy} />}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                !searchMutation.data.ai_summary && (
-                  <div className="text-center text-muted-foreground py-8">
-                    No specific HS codes found. Try refining your search.
-                  </div>
-                )
-              )}
-            </div>
-          )}
-        </SectionCard>
-      )}
-
-      {/* ===================== ASK ===================== */}
-
-      {mode === "ask" && (
-        <SectionCard>
-          <Textarea
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about policy..."
-            rows={3}
-          />
-          <SelectBox
-            label="Trade direction"
-            value={flow}
-            onChange={changeFlow}
-            options={FLOW_OPTIONS}
-          />
-
-          <Button
-            onClick={() => askMutation.mutate()}
-            disabled={askMutation.isPending || question.length < 3}
-          >
-            {askMutation.isPending ? "Asking AI..." : "Ask AI"}
-          </Button>
-
-          {askMutation.isPending && (
-            <LoadingMessage message="AI is analyzing policy documents..." />
-          )}
-
-          {askMutation.error && (
-            <ErrorBlock message={(askMutation.error as Error).message} />
-          )}
-
-          {askMutation.data?.answer && (
-            <div className="space-y-4">
-              <div className="glass-card p-4">
-                <h4 className="font-semibold mb-2">Answer</h4>
-                <AiText>{askMutation.data.answer}</AiText>
-              </div>
-
-              {askMutation.data.sources &&
-                askMutation.data.sources.length > 0 && (
-                  <div className="glass-card p-4">
-                    <h4 className="font-semibold mb-3 text-sm">Sources</h4>
-                    <SourceList sources={askMutation.data.sources} />
-                  </div>
-                )}
-            </div>
-          )}
-        </SectionCard>
-      )}
-
-      {/* ===================== CHAPTER ===================== */}
-
-      {mode === "chapter" && (
-        <SectionCard>
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Chapter Number (1-99)</label>
-            <input
-              type="number"
-              value={chapter}
-              onChange={(e) => setChapter(Number(e.target.value))}
-              className="w-full h-10 rounded-xl border bg-background px-3 focus:outline-none focus:ring-2 focus:ring-primary"
-              min={1}
-              max={99}
-              placeholder="Enter chapter number..."
-            />
-          </div>
-          <SelectBox
-            label="Trade direction"
-            value={flow}
-            onChange={changeFlow}
-            options={FLOW_OPTIONS}
-          />
-
-          <Button
-            onClick={() => chapterMutation.mutate()}
-            disabled={chapterMutation.isPending || chapter < 1 || chapter > 99}
-          >
-            {chapterMutation.isPending ? "Loading..." : "Load Chapter"}
-          </Button>
-
-          {chapterMutation.isPending && (
-            <LoadingMessage message={`Loading Chapter ${chapter} details...`} />
-          )}
-
-          {chapterMutation.error && (
-            <ErrorBlock message={(chapterMutation.error as Error).message} />
-          )}
-
-          {chapterMutation.data && (
+        <TabsContent value="search" className="mt-5 space-y-5">
+          <Composer label="Search the schedule" placeholder="Search by product word or code, e.g. lithium battery or 8507" value={query} onChange={setQuery} onSubmit={() => search.mutate()} pending={search.isPending} submitLabel="Search" minLength={2}>
+            {flowSwitch}
+          </Composer>
+          {search.isPending && <Waiting message="Searching the schedule" />}
+          {search.isError && <ErrorNote error={search.error} onRetry={() => search.mutate()} />}
+          {search.data && !search.isPending && (
             <>
-              <div className="glass-card p-4">
-                <h4 className="font-semibold">Overview</h4>
-                <AiText>
-                  {chapterMutation.data.overview ??
-                    "The AI overview is not available right now."}
-                </AiText>
-              </div>
-
-              {chapterMutation.data.codes &&
-              chapterMutation.data.codes.length > 0 ? (
-                <div className="space-y-3">
-                  <h4 className="font-semibold text-sm text-muted-foreground">
-                    {chapterMutation.data.codes.length} HS Code(s) in this
-                    chapter
-                  </h4>
-                  {chapterMutation.data.codes.map((c) => (
-                    <div key={c.hs_code} className="glass-card p-3">
-                      <div className="font-mono font-bold">{c.hs_code}</div>
-                      <p className="text-sm">{c.description}</p>
-                    </div>
-                  ))}
-                </div>
+              {search.data.ai_summary && <AiOverview title="AI summary">{search.data.ai_summary}</AiOverview>}
+              {search.data.results.length > 0 ? (
+                <section>
+                  <h2 className="mb-3 text-sm font-semibold">{search.data.results.length} {search.data.results.length === 1 ? "code" : "codes"} found</h2>
+                  <ul className="surface divide-y divide-border">
+                    {search.data.results.map((result) => (
+                      <li key={result.hs_code} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <HsCode code={result.hs_code} copy />
+                          <p className="text-sm text-muted-foreground">{result.description}</p>
+                        </div>
+                        {result.hs_code.length === 8 && <PolicyBadge policy={result.policy} conditions={result.policy_conditions} />}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ) : (
-                <div className="text-center text-muted-foreground py-8">
-                  No codes found for this chapter.
-                </div>
+                !search.data.ai_summary && <EmptyState icon={SearchX} title="No codes found" description="Try a more general word, or the first four digits of a code." />
               )}
             </>
           )}
-        </SectionCard>
-      )}
-    </motion.div>
-  );
-}
+        </TabsContent>
 
-/* ================= UI HELPERS ================= */
+        <TabsContent value="ask" className="mt-5 space-y-5">
+          <Composer label="Question about an HS code" placeholder="e.g. What is the import policy for 71069221?" value={question} onChange={setQuestion} onSubmit={() => ask.mutate()} pending={ask.isPending} submitLabel="Ask">
+            {flowSwitch}
+          </Composer>
+          {ask.isPending && <Waiting message="Checking the official schedule and notices" />}
+          {ask.isError && <ErrorNote error={ask.error} onRetry={() => ask.mutate()} />}
+          {ask.data && !ask.isPending && <AiAnswer {...ask.data} />}
+        </TabsContent>
 
-function ModeButton({ children, active, icon: Icon, ...props }: any) {
-  return (
-    <Button variant={active ? "default" : "outline"} {...props}>
-      <Icon className="w-4 h-4 mr-2" />
-      {children}
-    </Button>
-  );
-}
-
-function SelectBox({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (val: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div className="relative">
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full h-10 rounded-xl border bg-background px-3 pr-10 appearance-none focus:outline-none focus:ring-2 focus:ring-primary"
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none text-muted-foreground" />
+        <TabsContent value="chapter" className="mt-5 space-y-5">
+          <form onSubmit={openChapter} className="surface flex flex-wrap items-end gap-3 p-4">
+            <label className="space-y-1.5 text-sm font-semibold">
+              <span className="block">Chapter (1 to 98)</span>
+              <Input type="number" inputMode="numeric" required min={1} max={98} value={chapter} onChange={(event) => setChapter(event.target.value)} className="w-28 font-mono" />
+            </label>
+            <div className="flex h-10 items-center">{flowSwitch}</div>
+            <Button type="submit" disabled={browse.isPending}>Open chapter</Button>
+          </form>
+          {browse.isPending && <Waiting message="Opening the chapter" />}
+          {browse.isError && <ErrorNote error={browse.error} onRetry={() => browse.mutate()} />}
+          {browse.data && !browse.isPending && (
+            browse.data.codes.length > 0 ? (
+              <>
+                <AiOverview title={`Chapter ${browse.data.chapter} in short`}>{browse.data.overview ?? "The AI overview is not available right now."}</AiOverview>
+                <section>
+                  <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold"><ListTree className="size-4 text-primary" />Headings in this chapter</h2>
+                  <ul className="surface divide-y divide-border">
+                    {browse.data.codes.map((code) => (
+                      <li key={code.hs_code} className={cn("flex gap-4 px-4 py-3 text-sm", code.hs_code.length === 2 ? "font-semibold" : "pl-7")}>
+                        <HsCode code={code.hs_code} className="w-12 shrink-0 items-start" />
+                        <span className={cn("min-w-0", code.hs_code.length > 2 && "text-muted-foreground")}>{code.description}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </>
+            ) : (
+              <EmptyState icon={SearchX} title="No codes in this chapter" description="Chapter 77 is reserved and has no goods. Try another number." />
+            )
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
-}
-
-function LoadingMessage({ message }: { message: string }) {
-  const [showExtended, setShowExtended] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShowExtended(true), 5000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return (
-    <div className="glass-card p-6 flex flex-col items-center justify-center space-y-4">
-      <div className="relative">
-        <div className="w-12 h-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
-      </div>
-      <div className="text-center space-y-2">
-        <p className="font-medium">{message}</p>
-        <p className="text-sm text-muted-foreground">
-          This may take a few moments...
-        </p>
-        {showExtended && (
-          <p className="text-xs text-muted-foreground animate-pulse">
-            Still processing... AI analysis takes time for accuracy.
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ErrorBlock({ message }: { message: string }) {
-  return <div className="text-sm text-destructive">{message}</div>;
-}
-
-function SectionCard({ children }: { children: React.ReactNode }) {
-  return <div className="glass-card p-6 space-y-4">{children}</div>;
 }

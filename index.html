@@ -6,6 +6,21 @@
     <title>Nirnayo | HS codes and Indian trade policy</title>
     <meta name="description" content="AI assistant for HS codes and Indian trade policy, with answers from official documents and the source behind each one." />
     <meta name="author" content="Nirnayo" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <meta name="theme-color" content="#faf8f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f121a" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Set the theme before the first paint, so that a dark page does not flash white. next-themes takes over later.
+      try {
+        const saved = localStorage.getItem("nirnayo-theme");
+        const dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400..800&display=swap" rel="stylesheet" />
     <link rel="canonical" href="https://nirnayo.in/" />
 
     <meta property="og:title" content="Nirnayo | HS codes and Indian trade policy" />

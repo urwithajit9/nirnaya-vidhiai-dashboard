@@ -1,19 +1,9 @@
-import type { HSPrediction, HSPredictResponse, ScheduleType } from "@/types/hs";
+import type { HSAskResponse, HSPrediction, HSPredictResponse, OfficialPolicy } from "@/types/hs";
 import type { AskResponse, Source } from "@/types/system";
 
-export interface ComplianceReport {
-  hs_code: string;
-  path: string;
-  schedule_type: ScheduleType;
+export interface ComplianceReport extends OfficialPolicy {
   code_reason: string | null;
   alternatives: HSPrediction[];
-  policy: string | null;
-  policy_conditions: string | null;
-  notification: string | null;
-  notification_date: string | null;
-  status: "free" | "conditions" | "restricted" | "prohibited" | "unknown";
-  message: string;
-  requirements: string[];
   not_checked: string[];
   summary: string | null;
   sources: Source[];
@@ -28,7 +18,8 @@ export interface HistoryEntry {
 
 export type HistoryDetail = HistoryEntry &
   (
-    | { kind: "chat" | "hs_ask"; result: AskResponse }
+    | { kind: "chat"; result: AskResponse }
+    | { kind: "hs_ask"; result: HSAskResponse }
     | { kind: "hs_predict"; result: HSPredictResponse }
     | { kind: "compliance"; result: ComplianceReport }
   );

@@ -1,138 +1,148 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-
-
+/* Design tokens. The README explains them ("Theme and colours"). Values are HSL parts, used as hsl(var(--name)). */
 @layer base {
   :root {
-    --background: 228 14% 5%;
-    --foreground: 210 40% 96%;
+    color-scheme: light;
 
-    --card: 228 14% 8%;
-    --card-foreground: 210 40% 96%;
+    --background: 40 33% 97%;
+    --foreground: 222 32% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 32% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 32% 12%;
+    --muted: 38 24% 92%;
+    --muted-foreground: 220 11% 36%;
+    --secondary: 38 24% 92%;
+    --secondary-foreground: 222 32% 12%;
+    --accent: 38 24% 92%;
+    --accent-foreground: 222 32% 12%;
+    --border: 38 18% 86%;
+    --input: 38 14% 78%;
 
-    --popover: 228 14% 8%;
-    --popover-foreground: 210 40% 96%;
-
-    --primary: 239 84% 67%;
+    /* Saffron dark enough for text, links and icons. */
+    --primary: 24 92% 33%;
     --primary-foreground: 0 0% 100%;
+    /* Bright saffron for filled buttons and the logo. Never use it for text. */
+    --saffron: 32 95% 54%;
+    --saffron-foreground: 222 40% 10%;
+    --ring: 24 92% 33%;
+    --citation: 36 80% 91%;
 
-    --secondary: 174 62% 47%;
-    --secondary-foreground: 0 0% 100%;
-
-    --muted: 228 14% 14%;
-    --muted-foreground: 215 20% 55%;
-
-    --accent: 239 84% 67%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
+    /* Status colours carry meaning (free, restricted, prohibited), so do not use them for decoration. */
+    --success: 158 75% 24%;
+    --success-foreground: 0 0% 100%;
+    --warning: 40 95% 26%;
+    --warning-foreground: 0 0% 100%;
+    --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 0 0% 100% / 0.08;
-    --input: 0 0% 100% / 0.08;
-    --ring: 239 84% 67%;
+    --info: 215 70% 38%;
+    --info-foreground: 0 0% 100%;
 
     --radius: 0.75rem;
 
-    --success: 160 84% 39%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 0%;
-    --info: 217 91% 60%;
-    --info-foreground: 0 0% 100%;
-
-    --glass: 0 0% 100% / 0.05;
-    --glass-border: 0 0% 100% / 0.1;
-    --glass-hover: 0 0% 100% / 0.08;
-
-    --glow-primary: 239 84% 67%;
-    --glow-secondary: 174 62% 47%;
-
-    --sidebar-background: 228 14% 6%;
-    --sidebar-foreground: 210 40% 85%;
-    --sidebar-primary: 239 84% 67%;
+    --sidebar-background: 38 28% 95%;
+    --sidebar-foreground: 222 20% 24%;
+    --sidebar-primary: 24 92% 33%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 100% / 0.06;
-    --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 0 0% 100% / 0.06;
-    --sidebar-ring: 239 84% 67%;
+    --sidebar-accent: 38 24% 89%;
+    --sidebar-accent-foreground: 222 32% 12%;
+    --sidebar-border: 38 18% 86%;
+    --sidebar-ring: 24 92% 33%;
   }
-}
 
-@layer base {
+  .dark {
+    color-scheme: dark;
+
+    --background: 222 26% 8%;
+    --foreground: 40 22% 94%;
+    --card: 222 22% 11%;
+    --card-foreground: 40 22% 94%;
+    --popover: 222 22% 12%;
+    --popover-foreground: 40 22% 94%;
+    --muted: 222 18% 17%;
+    --muted-foreground: 220 12% 69%;
+    --secondary: 222 18% 17%;
+    --secondary-foreground: 40 22% 94%;
+    --accent: 222 18% 17%;
+    --accent-foreground: 40 22% 94%;
+    --border: 222 16% 20%;
+    --input: 222 14% 30%;
+
+    --primary: 33 95% 62%;
+    --primary-foreground: 222 40% 10%;
+    --saffron: 32 95% 56%;
+    --saffron-foreground: 222 40% 10%;
+    --ring: 33 95% 62%;
+    --citation: 32 40% 17%;
+
+    --success: 156 55% 56%;
+    --success-foreground: 222 40% 10%;
+    --warning: 48 90% 62%;
+    --warning-foreground: 222 40% 10%;
+    --destructive: 2 85% 70%;
+    --destructive-foreground: 222 40% 10%;
+    --info: 212 85% 72%;
+    --info-foreground: 222 40% 10%;
+
+    --sidebar-background: 222 28% 7%;
+    --sidebar-foreground: 220 14% 78%;
+    --sidebar-primary: 33 95% 62%;
+    --sidebar-primary-foreground: 222 40% 10%;
+    --sidebar-accent: 222 18% 15%;
+    --sidebar-accent-foreground: 40 22% 94%;
+    --sidebar-border: 222 16% 16%;
+    --sidebar-ring: 33 95% 62%;
+  }
+
   * {
     @apply border-border;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  summary {
+    @apply cursor-pointer rounded-md;
   }
 }
 
-@layer utilities {
-  .glass-card {
-    @apply bg-[hsl(var(--glass))] backdrop-blur-xl border border-[hsl(var(--glass-border))] rounded-2xl;
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-border bg-card text-card-foreground;
   }
 
-  .glass-card-hover {
-    @apply glass-card hover:bg-[hsl(var(--glass-hover))] transition-all duration-300;
-  }
-
-  .glow-primary {
-    box-shadow: 0 0 20px hsl(239 84% 67% / 0.15), 0 0 60px hsl(239 84% 67% / 0.05);
-  }
-
-  .glow-success {
-    box-shadow: 0 0 20px hsl(160 84% 39% / 0.2), 0 0 60px hsl(160 84% 39% / 0.05);
-  }
-
-  .glow-warning {
-    box-shadow: 0 0 20px hsl(38 92% 50% / 0.2), 0 0 60px hsl(38 92% 50% / 0.05);
-  }
-
-  .glow-danger {
-    box-shadow: 0 0 20px hsl(0 84% 60% / 0.2), 0 0 60px hsl(0 84% 60% / 0.05);
-  }
-
-  .mesh-gradient {
-    background:
-      radial-gradient(ellipse at 20% 50%, hsl(239 84% 67% / 0.08) 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 20%, hsl(174 62% 47% / 0.06) 0%, transparent 50%),
-      radial-gradient(ellipse at 50% 80%, hsl(239 84% 67% / 0.04) 0%, transparent 50%);
-  }
-
-  .text-gradient {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, hsl(239 84% 67%), hsl(174 62% 47%));
-  }
-
-  .verdict-clear {
-    @apply text-[hsl(var(--success))] glow-success;
-  }
-
-  .verdict-hold {
-    @apply text-[hsl(var(--warning))] glow-warning;
-  }
-
-  .verdict-reject {
-    @apply text-[hsl(var(--destructive))] glow-danger;
+  /* Faint ruled lines, like a customs ledger. */
+  .ledger {
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.6) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.6) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at 50% 20%, black, transparent 70%);
   }
 }
 
-/* Clerk modal visibility overrides */
-.cl-modalBackdrop {
-  backdrop-filter: blur(6px) !important;
-  background-color: rgba(0, 0, 0, 0.6) !important;
-}
-
-.cl-card {
-  z-index: 1000 !important;
-}
-
-.cl-rootBox {
-  z-index: 1000 !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

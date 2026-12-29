@@ -1,112 +1,46 @@
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Search,
-  MessageSquare,
-  Shield,
-  FileText,
-  Clock,
-  Settings,
-  Activity,
-  ChevronLeft,
-  ChevronRight,
-  Zap,
-} from "lucide-react";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AppNav } from "@/components/AppNav";
+import { Logo, LogoMark } from "@/components/Logo";
+import { Button } from "@/components/ui/button";
+import { APP_NAME } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
-const navItems = [
-  { title: "HS Explorer", path: "/hs-explorer", icon: Search },
-  { title: "RAG Chat", path: "/chat", icon: MessageSquare },
-  { title: "Compliance", path: "/compliance", icon: Shield },
-  { title: "My Documents", path: "/documents", icon: FileText },
-  { title: "History", path: "/history", icon: Clock },
-  { title: "Settings", path: "/settings", icon: Settings },
-  { title: "System Status", path: "/system", icon: Activity },
-];
+const STORAGE_KEY = "nirnayo-menu-collapsed";
 
+/** The menu on wide screens. On phones, AppHeader opens the same links in a sheet. */
 export function AppSidebar() {
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 768);
-  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(STORAGE_KEY) === "1");
+
+  const toggle = () => {
+    localStorage.setItem(STORAGE_KEY, collapsed ? "0" : "1");
+    setCollapsed(!collapsed);
+  };
 
   return (
-    <motion.aside
-      animate={{ width: collapsed ? 72 : 240 }}
-      transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-      className="h-screen sticky top-0 flex flex-col glass-card border-r border-[hsl(var(--glass-border))] border-t-0 border-b-0 border-l-0 rounded-none z-30"
+    <aside
+      className={cn(
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex",
+        collapsed ? "w-[68px]" : "w-60",
+      )}
     >
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-4 h-16 border-b border-[hsl(var(--glass-border))]">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center glow-primary shrink-0">
-          <Zap className="w-4 h-4 text-primary-foreground" />
-        </div>
-        <AnimatePresence>
-          {!collapsed && (
-            <motion.div
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: "auto" }}
-              exit={{ opacity: 0, width: 0 }}
-              className="overflow-hidden"
-            >
-              <h1 className="text-base font-bold text-foreground whitespace-nowrap">{APP_NAME}</h1>
-              <p className="text-[10px] text-muted-foreground whitespace-nowrap">{APP_TAGLINE}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 py-4 px-2 space-y-1">
-        {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              aria-label={item.title}
-              title={collapsed ? item.title : undefined}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative ${
-                isActive
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--glass-hover))]"
-              }`}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="sidebar-active"
-                  className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/20"
-                  transition={{ duration: 0.2 }}
-                />
-              )}
-              <item.icon className={`w-5 h-5 shrink-0 relative z-10 ${isActive ? "text-primary" : ""}`} />
-              <AnimatePresence>
-                {!collapsed && (
-                  <motion.span
-                    initial={{ opacity: 0, width: 0 }}
-                    animate={{ opacity: 1, width: "auto" }}
-                    exit={{ opacity: 0, width: 0 }}
-                    className="relative z-10 whitespace-nowrap overflow-hidden"
-                  >
-                    {item.title}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      {/* Collapse */}
-      <div className="px-2 pb-4 space-y-1">
-        <button
-          onClick={() => setCollapsed(!collapsed)}
+      <Link to="/chat" aria-label={`${APP_NAME} home`} className={cn("flex h-16 items-center px-4", collapsed && "justify-center px-0")}>
+        {collapsed ? <LogoMark /> : <Logo />}
+      </Link>
+      <AppNav collapsed={collapsed} />
+      <div className="p-3">
+        <Button
+          variant="ghost"
+          size={collapsed ? "icon" : "sm"}
+          onClick={toggle}
           aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--glass-hover))] transition-all w-full"
+          className="text-muted-foreground"
         >
-          {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-          {!collapsed && <span>Collapse</span>}
-        </button>
+          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          {!collapsed && "Collapse"}
+        </Button>
       </div>
-    </motion.aside>
+    </aside>
   );
 }

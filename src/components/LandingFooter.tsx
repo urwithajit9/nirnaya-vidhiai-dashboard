@@ -1,27 +1,24 @@
 import { Link } from "react-router-dom";
-import { Zap } from "lucide-react";
-import { APP_NAME, APP_TAGLINE, CONTACT_EMAIL } from "@/lib/constants";
+import { Logo } from "@/components/Logo";
+import { APP_NAME, CONTACT_EMAIL } from "@/lib/constants";
+
+const linkStyle = "py-1 transition-colors hover:text-foreground";
 
 export function LandingFooter() {
   return (
-    <footer className="border-t border-[hsl(var(--glass-border))] py-12 px-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Zap className="w-3.5 h-3.5 text-primary" />
-            </div>
-            <span className="text-sm font-semibold text-foreground">{APP_NAME} <span className="text-muted-foreground font-normal">{APP_TAGLINE}</span></span>
-          </div>
-          <div className="flex items-center gap-6 text-xs text-muted-foreground">
-            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
-            <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground transition-colors">Contact</a>
-            <span className="font-mono text-primary/60">v1.0.0-beta</span>
-          </div>
+    <footer className="border-t border-border px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-8 py-10">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <Logo />
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+            <Link to="/privacy" className={linkStyle}>Privacy</Link>
+            <Link to="/terms" className={linkStyle}>Terms</Link>
+            <a href={`mailto:${CONTACT_EMAIL}`} className={linkStyle}>{CONTACT_EMAIL}</a>
+          </nav>
         </div>
-        <p className="text-center text-xs text-muted-foreground/60 mt-8">
-          © {new Date().getFullYear()} {APP_NAME}. All rights reserved. {APP_NAME} is an AI assistant — always verify critical compliance decisions with certified professionals.
+        <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          © {new Date().getFullYear()} {APP_NAME}, a beta service. Answers are information, not legal advice. {APP_NAME} is independent and is
+          not connected with DGFT, CBIC or any other authority. Check the official source before you act.
         </p>
       </div>
     </footer>

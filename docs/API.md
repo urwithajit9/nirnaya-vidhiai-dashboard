@@ -29,7 +29,7 @@ const token = await getToken();
 
 ### Table of Contents
 1. [Authentication & System](#1-authentication--system)
-2. [RAG Chat](#2-rag-chat)
+2. [Policy chat](#2-policy-chat)
 3. [HS Code Explorer](#3-hs-code-explorer)
 4. [Compliance Report](#4-compliance-report)
 5. [Private Documents](#5-private-documents)
@@ -67,7 +67,7 @@ const token = await getToken();
 
 ---
 
-## 2. RAG Chat
+## 2. Policy chat
 
 ### POST `/ask`
 **Description**: Ask a question using RAG (Retrieval-Augmented Generation)
@@ -171,60 +171,56 @@ const token = await getToken();
 ---
 
 ### POST `/hs/search/`
-**Description**: Search HS Codes by keyword/description
+**Description**: Search HS codes by word and by meaning
 
 **Authentication**: Required
 
 **Request Body**:
 ```json
-{
-  "query": "smartphone accessories",
-  "schedule_type": "import",
-  "country": "US",
-  "top_k": 10
-}
+{ "query": "smartphone accessories", "schedule_type": "import" }
 ```
 
 **Response**:
 ```json
 {
   "results": [
-    {
-      "hs_code": "8517.70.00",
-      "description": "Parts of telephone sets; other apparatus for transmission or reception of voice, images or other data",
-      "similarity": 0.87
-    },
-    {
-      "hs_code": "8518.30.00",
-      "description": "Headphones and earphones",
-      "similarity": 0.79
-    }
+    { "hs_code": "85177990", "description": "…", "policy": "Free", "policy_conditions": null }
   ],
-  "ai_summary": "Smartphone accessories typically fall under HS Codes 8517.70 (phone parts) or 8518.30 (audio accessories). Classification depends on the specific accessory type."
+  "ai_summary": "…" // null when the AI is not available
 }
 ```
 
 ---
 
 ### POST `/hs/ask/`
-**Description**: Ask conversational question about HS Codes
+**Description**: Ask a question about HS codes
 
 **Authentication**: Required
 
 **Request Body**:
 ```json
-{
-  "query": "What's the difference between HS Code 8517 and 8518?",
-  "schedule_type": "import"
-}
+{ "question": "What is the import policy for 71069221?", "schedule_type": "import" }
 ```
 
 **Response**:
 ```json
 {
-  "answer": "HS Code 8517 covers telecommunication equipment (phones, modems, routers), while 8518 covers audio equipment (speakers, microphones, headphones)...",
-  "related_codes": ["8517", "8518"],
-  "sources": ["ITC HS Code Classification Guide"]
+  "answer": "…",
+  "sources": [], // the same shape as in /ask
+  "policies": [ // from the schedule, not the AI: one for each eight-digit code in the question, at most 5
+    {
+      "hs_code": "71069221",
+      "path": "Silver … > Bar: Containing 99.9 percent or more by weight of silver",
+      "schedule_type": "import",
+      "policy": "Restricted",
+      "policy_conditions": "…",
+      "notification": "17/2026-27",
+      "notification_date": "16/05/2026",
+      "status": "restricted",
+      "message": "…",
+      "requirements": []
+    }
+  ]
 }
 ```
 
