@@ -15,7 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SignedIn, SignedOut } from "@clerk/clerk-react";
+import { Show } from "@clerk/react";
 import { LandingNavbar } from "@/components/LandingNavbar";
 import { LandingFooter } from "@/components/LandingFooter";
 import { APP_NAME } from "@/lib/constants";
@@ -62,22 +62,22 @@ export default function LandingPage() {
           </motion.p>
 
           <motion.div variants={item} className="flex flex-wrap justify-center gap-4">
-            <SignedIn>
+            <Show when="signed-in">
               <Button asChild size="lg" className="rounded-xl glow-primary px-8 h-12 text-sm font-semibold">
                 <Link to="/chat"><MessageSquare className="w-4 h-4 mr-2" />Start Chat</Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-xl border-primary/30 text-primary hover:bg-primary/10 px-8 h-12 text-sm">
                 <Link to="/hs-explorer"><Search className="w-4 h-4 mr-2" />Explore HS Codes</Link>
               </Button>
-            </SignedIn>
-            <SignedOut>
+            </Show>
+            <Show when="signed-out">
               <Button asChild size="lg" className="rounded-xl glow-primary px-8 h-12 text-sm font-semibold">
                 <Link to="/sign-in">Get Started <ArrowRight className="w-4 h-4 ml-2" /></Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-xl border-primary/30 text-primary hover:bg-primary/10 px-8 h-12 text-sm">
                 <a href="#features">Learn More</a>
               </Button>
-            </SignedOut>
+            </Show>
           </motion.div>
         </motion.div>
       </section>

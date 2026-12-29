@@ -5,10 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import {
   ClerkProvider,
-  SignedIn,
-  SignedOut,
+  Show,
   RedirectToSignIn,
-} from "@clerk/clerk-react";
+} from "@clerk/react";
 import { DashboardLayout } from "./components/DashboardLayout";
 import LandingPage from "./pages/LandingPage";
 import HSExplorerPage from "./pages/HSExplorerPage";
@@ -45,13 +44,14 @@ const clerkAppearance = {
   variables: {
     // Primary brand colors
     colorPrimary: "hsl(239, 84%, 67%)", // Vibrant purple
+    colorNeutral: "white", // Borders and icons, light for a dark theme
     colorBackground: "hsl(228, 14%, 15%)", // Slightly lighter than app background
-    colorText: "hsl(210, 40%, 98%)", // High contrast white
-    colorTextSecondary: "hsl(215, 20%, 65%)", // Lighter muted text
+    colorForeground: "hsl(210, 40%, 98%)", // High contrast white
+    colorMutedForeground: "hsl(215, 20%, 65%)", // Lighter muted text
 
     // Input fields - must be visible
-    colorInputBackground: "hsl(228, 14%, 12%)", // Dark but visible
-    colorInputText: "hsl(210, 40%, 98%)", // White text
+    colorInput: "hsl(228, 14%, 12%)", // Dark but visible
+    colorInputForeground: "hsl(210, 40%, 98%)", // White text
 
     // Border radius
     borderRadius: "0.75rem",
@@ -219,7 +219,7 @@ const clerkAppearance = {
     dividerLine: "bg-[hsl(0,0%,100%,0.1)]",
     dividerText: "text-[hsl(215,20%,60%)]",
   },
-  layout: {
+  options: {
     // Logo positioning
     logoPlacement: "inside" as const, // inside | outside | none
 
@@ -236,8 +236,8 @@ const App = () => (
     publishableKey={CLERK_PUBLISHABLE_KEY}
     appearance={clerkAppearance}
     // Additional props for better UX
-    afterSignInUrl="/hs-explorer"
-    afterSignUpUrl="/hs-explorer"
+    signInFallbackRedirectUrl="/hs-explorer"
+    signUpFallbackRedirectUrl="/hs-explorer"
     signInUrl="/sign-in"
     signUpUrl="/sign-up"
   >
@@ -259,12 +259,12 @@ const App = () => (
               <Route
                 element={
                   <>
-                    <SignedIn>
+                    <Show when="signed-in">
                       <DashboardLayout />
-                    </SignedIn>
-                    <SignedOut>
+                    </Show>
+                    <Show when="signed-out">
                       <RedirectToSignIn />
-                    </SignedOut>
+                    </Show>
                   </>
                 }
               >

@@ -1,4 +1,4 @@
-import { SignUp } from "@clerk/clerk-react";
+import { SignUp } from "@clerk/react";
 import { motion } from "framer-motion";
 import { Zap } from "lucide-react";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";

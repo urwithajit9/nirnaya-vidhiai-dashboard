@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Zap } from "lucide-react";
-import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
+import { Show, UserButton } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 
@@ -37,20 +37,20 @@ export function LandingNavbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <SignedIn>
+          <Show when="signed-in">
             <Button asChild variant="outline" size="sm" className="rounded-xl border-primary/30 text-primary hover:bg-primary/10 text-xs">
               <Link to="/hs-explorer">Dashboard</Link>
             </Button>
             <UserButton appearance={{ elements: { avatarBox: "w-8 h-8 rounded-full border border-primary/30" } }} />
-          </SignedIn>
-          <SignedOut>
+          </Show>
+          <Show when="signed-out">
             <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground">
               <Link to="/sign-in">Sign In</Link>
             </Button>
             <Button asChild size="sm" className="rounded-xl glow-primary text-xs">
               <Link to="/sign-up">Get Started</Link>
             </Button>
-          </SignedOut>
+          </Show>
         </div>
       </div>
     </nav>

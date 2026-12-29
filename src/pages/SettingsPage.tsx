@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useClerk, useUser } from "@clerk/clerk-react";
+import { useClerk, useUser } from "@clerk/react";
 import { Download, LogOut } from "lucide-react";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Button } from "@/components/ui/button";
