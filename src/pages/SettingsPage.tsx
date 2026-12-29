@@ -3,6 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useClerk, useUser } from "@clerk/react";
 import { Download, LogOut } from "lucide-react";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { PageHeader } from "@/components/PageHeader";
+import { ThemeChoice } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { useDelete } from "@/hooks/useUserData";
 import { toast } from "@/hooks/use-toast";
@@ -10,10 +12,19 @@ import { useApiHeaders } from "@/lib/api";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex justify-between items-center gap-4 py-2 px-3 rounded-xl bg-[hsl(var(--glass))]">
-      <span className="text-sm">{label}</span>
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+      <span className="text-sm font-medium">{label}</span>
       {children}
     </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="surface px-4 pb-2 pt-4 sm:px-5">
+      <h2 className="text-xs font-semibold text-muted-foreground">{title}</h2>
+      <div className="divide-y divide-border">{children}</div>
+    </section>
   );
 }
 
@@ -40,20 +51,21 @@ export default function SettingsPage() {
   });
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <h2 className="text-2xl font-bold">Settings</h2>
-      <section className="glass-card p-6 space-y-3">
-        <h3 className="font-semibold">Account</h3>
-        <Row label="Email"><span className="text-sm">{user?.primaryEmailAddress?.emailAddress ?? "Not set"}</span></Row>
-        <Button variant="outline" className="w-full" onClick={() => signOut()}>
-          <LogOut className="w-4 h-4 mr-2" />Sign out
-        </Button>
-      </section>
-      <section className="glass-card p-6 space-y-3">
-        <h3 className="font-semibold">Your data</h3>
+    <div className="max-w-3xl space-y-6">
+      <PageHeader title="Settings" description="Your account, appearance and saved data" />
+      <Section title="Appearance">
+        <Row label="Theme"><ThemeChoice /></Row>
+      </Section>
+      <Section title="Account">
+        <Row label="Email"><span className="min-w-0 break-all text-sm text-muted-foreground">{user?.primaryEmailAddress?.emailAddress ?? "Not set"}</span></Row>
+        <Row label="Sign out on this device">
+          <Button variant="outline" size="sm" onClick={() => signOut()}><LogOut />Sign out</Button>
+        </Row>
+      </Section>
+      <Section title="Your data">
         <Row label="Download history">
-          <Button variant="ghost" size="sm" onClick={() => exportHistory.mutate()} disabled={exportHistory.isPending}>
-            <Download className="w-4 h-4 mr-2" />Download
+          <Button variant="outline" size="sm" onClick={() => exportHistory.mutate()} disabled={exportHistory.isPending}>
+            <Download />Download
           </Button>
         </Row>
         <Row label="Delete all history">
@@ -64,7 +76,7 @@ export default function SettingsPage() {
           <ConfirmButton label="Delete all my documents" title="Delete all your documents?" description="Saved answers in your history may still quote them. This cannot be undone." disabled={deleteDocuments.isPending}
             onConfirm={() => deleteDocuments.mutate(undefined, { onSuccess: () => toast({ title: "Documents deleted" }), onError: showError })}>Delete</ConfirmButton>
         </Row>
-      </section>
+      </Section>
     </div>
   );
 }

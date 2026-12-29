@@ -508,7 +508,7 @@ const ERROR_MESSAGES: Record<string, { title: string; description: string }> = {
 {isLoading && !data && (
   <div className="space-y-3">
     {[1, 2, 3].map((i) => (
-      <div key={i} className="glass-card p-4 animate-pulse">
+      <div key={i} className="surface p-4 animate-pulse">
         <div className="h-4 bg-muted rounded w-3/4 mb-2" />
         <div className="h-3 bg-muted rounded w-1/2" />
       </div>
@@ -525,7 +525,7 @@ const ERROR_MESSAGES: Record<string, { title: string; description: string }> = {
 // Component definition
 function LoadingMessage({ message }: { message: string }) {
   return (
-    <div className="flex items-center gap-3 p-4 glass-card">
+    <div className="flex items-center gap-3 p-4 surface">
       <Loader2 className="w-5 h-5 text-primary animate-spin" />
       <span className="text-sm text-muted-foreground">{message}</span>
     </div>
@@ -666,7 +666,7 @@ function useLocalStorage<T>(key: string, initialValue: T) {
 }
 
 // Usage
-const [theme, setTheme] = useLocalStorage("theme", "dark");
+const [draft, setDraft] = useLocalStorage("draft", "");
 ```
 
 ---
@@ -677,7 +677,7 @@ const [theme, setTheme] = useLocalStorage("theme", "dark");
 
 **DO:**
 ```tsx
-<div className="flex items-center gap-3 p-4 rounded-xl bg-[hsl(var(--glass))] border border-[hsl(var(--glass-border))]">
+<div className="flex items-center gap-3 p-4 surface">
   <Icon className="w-5 h-5 text-primary" />
   <span className="text-sm font-medium text-foreground">Label</span>
 </div>
@@ -692,30 +692,8 @@ const [theme, setTheme] = useLocalStorage("theme", "dark");
 
 ### Theme Colors
 
-```typescript
-// Use CSS variables defined in index.css
---background     // Main background
---foreground     // Main text
---primary        // Brand purple
---secondary      // Teal accent
---muted          // Subtle backgrounds
---destructive    // Error red
---success        // Green
---warning        // Yellow
-```
-
-### Custom Utility Classes
-
-```css
-/* in index.css */
-.glass-card {
-  @apply bg-[hsl(var(--glass))] backdrop-blur-xl border border-[hsl(var(--glass-border))] rounded-2xl;
-}
-
-.glass-card-hover {
-  @apply glass-card hover:bg-[hsl(var(--glass-hover))] transition-all duration-300;
-}
-```
+See "Theme and colours" in the README. Use the token names (`bg-card`, `text-primary`), never fixed colours, so that
+both themes work. `.surface` in `index.css` is the standard card.
 
 ### Responsive Design
 

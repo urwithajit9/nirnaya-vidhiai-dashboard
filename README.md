@@ -19,6 +19,7 @@
 - [API Documentation](#api-documentation)
 - [Environment Configuration](#environment-configuration)
 - [Features in Detail](#features-in-detail)
+- [Theme and Colours](#-theme-and-colours)
 - [Development Roadmap](#development-roadmap)
 - [Contributing](#contributing)
 
@@ -44,19 +45,20 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 
 ## 🚀 Core Features
 
-### 1. **AI Legal Chat Assistant** (RAG-Powered)
+### 1. **Policy Chat**
 - Natural language queries about trade policies, duties, regulations
 - Citation-backed responses with source references
 - Semantic search across public knowledge base (DGFT circulars, customs notifications)
+- Official policy from the schedule shown above the AI text when a question has an eight-digit HS code
 - Optional answers from your own uploaded PDFs
 
-### 2. **HS Code Explorer**
-- **Predict Mode**: ML-based HS Code prediction from product descriptions
-- **Search Mode**: Semantic search across HS Code database
-- **Ask Mode**: Conversational queries about specific codes
-- **Chapter Mode**: Browse complete chapter details
+### 2. **HS Codes**
+- **Find a code**: AI-assisted HS Code prediction from product descriptions
+- **Search**: Semantic search across HS Code database
+- **Ask**: Questions about specific codes
+- **Browse**: Browse complete chapter details
 - Policy status indicators (Free/Restricted/Prohibited)
-- Country-specific import/export flows
+- Separate import and export policy
 
 ### 3. **Compliance Report**
 - Official import or export policy, conditions and notification for one HS code
@@ -82,8 +84,8 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 │                      Frontend (React + Vite)                 │
 │                                                              │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │   Compliance │  │  HS Explorer │  │  RAG Chat    │     │
-│  │   Analysis   │  │  (4 Modes)   │  │  Assistant   │     │
+│  │  Compliance  │  │   HS codes   │  │ Policy chat  │     │
+│  │  report      │  │  (4 modes)   │  │              │     │
 │  └──────────────┘  └──────────────┘  └──────────────┘     │
 │                                                              │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
@@ -130,7 +132,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - **Vite** - Build Tool & Dev Server
 - **TanStack Query (React Query)** - Server State Management
 - **React Router v6** - Client-side Routing
-- **Framer Motion** - Animations
+- **next-themes** - Light and dark mode
 - **Tailwind CSS** - Styling Framework
 - **Shadcn/UI** - Component Library
 - **Clerk** - Authentication & User Management
@@ -165,7 +167,9 @@ nirnaya-vidhiai-dashboard/
 │   │   ├── AppSidebar.tsx
 │   │   ├── DashboardLayout.tsx
 │   │   ├── LandingNavbar.tsx
-│   │   └── LandingFooter.tsx
+│   │   ├── LandingFooter.tsx
+│   │   ├── AiAnswer.tsx     # Official policy, AI text and sources
+│   │   └── ThemeToggle.tsx
 │   ├── pages/              # Route components
 │   │   ├── LandingPage.tsx
 │   │   ├── CompliancePage.tsx
@@ -195,7 +199,8 @@ nirnaya-vidhiai-dashboard/
 │   └── index.css           # Global styles
 ├── public/                 # Static assets
 │   ├── favicon.ico
-│   └── logo.svg
+│   ├── favicon.svg     # The logo
+│   └── nirnayo.png     # Picture for shared links
 ├── docs/                   # Documentation
 │   ├── API.md
 │   ├── DEPLOYMENT.md
@@ -204,7 +209,7 @@ nirnaya-vidhiai-dashboard/
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
-├── tailwind.config.js
+├── tailwind.config.ts
 └── README.md
 ```
 
@@ -300,7 +305,7 @@ See [docs/API.md](./docs/API.md) for complete REST API reference including:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/v1/ask` | POST | RAG Chat query |
+| `/api/v1/ask` | POST | Policy chat question |
 | `/api/v1/hs/predict/` | POST | HS Code prediction |
 | `/api/v1/hs/search/` | POST | HS Code search |
 | `/api/v1/hs/ask/` | POST | Conversational HS query |
@@ -317,7 +322,7 @@ See [docs/API.md](./docs/API.md) for complete REST API reference including:
 ### Clerk Authentication Setup
 
 1. Create a Clerk application at [clerk.com](https://clerk.com)
-2. Enable **Email & Password** authentication
+2. Enable **Email & Password** and **Google** sign-in. The production instance needs its own Google client
 3. Copy **Publishable Key** to `.env.local`
 4. Configure **JWT Template** in Clerk Dashboard:
    ```json
@@ -340,44 +345,19 @@ The frontend expects a REST API at `VITE_API_BASE_URL` with:
 
 ## 🎨 Features in Detail
 
-### **RAG Chat Assistant**
+### **Policy Chat**
 
-The chat interface provides:
-- **Context Filtering**: Choose between Global knowledge (DGFT circulars), User knowledge (your uploads), or Both
-- **Citations**: Every answer includes source references with document IDs, titles, and snippets
-- **Chunk Visualization**: See exact text chunks retrieved from the vector database
-- **Streaming Responses**: Real-time answer generation
-- **Follow-up Questions**: Maintains conversation context
+- **Official policy first**: a question with an eight-digit HS code shows its policy from the schedule, and the AI text below it
+- **Sources**: numbers in the answer open the passage, with its title, date, page and official PDF
+- **Your PDFs**: turn on "Use my documents" to include them
+- Each question is answered on its own. Duty rates are not covered.
 
-**Use Cases:**
-- "What are the latest restrictions on lithium battery imports?"
-- "Do I need a BIS license for importing solar panels from China?"
-- "What is the BCD rate for HS Code 8541?"
+### **HS Codes**
 
-### **HS Code Explorer - 4 Modes**
-
-#### Mode 1: **Predict**
-- Enter product description → Get top 5 HS Code predictions
-- Confidence scores for each prediction
-- Policy status (Free/Restricted/Prohibited)
-- Explainability: "Why this code?" reasoning
-- Country-of-origin consideration
-
-#### Mode 2: **Search**
-- Keyword search across HS Code database
-- Semantic matching (e.g., "smartphone" matches "cellular telephone")
-- AI-generated search summary
-- Expandable results with full descriptions
-
-#### Mode 3: **Ask**
-- Conversational queries about HS Codes
-- "What HS Code should I use for wireless earbuds?"
-- "How to differentiate between 8517 and 8518?"
-
-#### Mode 4: **Chapter**
-- Browse full chapter (01-99)
-- Chapter overview and notes
-- Complete code listing within chapter
+- **Find a code**: describe a product and compare up to five codes, with the reason for the first one
+- **Search**: by word and by meaning, with a short AI summary
+- **Ask**: a question about codes, for import or export
+- **Browse**: the headings of a chapter (1 to 98)
 
 ### **Compliance Report**
 
@@ -394,14 +374,36 @@ Results are saved to History. Settings can download or delete them.
 
 ---
 
+## 🎨 Theme and colours
+
+The site follows the device's light or dark setting. The switch in the header, or in Settings, overrides it.
+
+All colours are tokens in `src/index.css`: `:root` holds the light theme and `.dark` the dark one. Components use the
+names, such as `bg-card` or `text-primary`, and never fixed colours.
+
+| Token | Use |
+|---|---|
+| `background`, `card`, `popover` | Surfaces, from back to front |
+| `foreground`, `muted-foreground` | Main and secondary text |
+| `primary` | Saffron for text, links and icons |
+| `saffron`, `saffron-foreground` | Filled buttons and the logo. Too bright for text on a light page |
+| `citation` | Background of source numbers |
+| `success`, `warning`, `destructive` | Policy status (free, restricted, prohibited), errors and service state. Not for decoration |
+
+To change the look, edit the values. To add a theme, copy the `.dark` block under a new class name, pass that name in
+`themes` on the `ThemeProvider` in `src/App.tsx`, and add it to `ThemeToggle.tsx`. Keep a contrast of at least 4.5:1
+for text. The script in `index.html` sets the theme before the first paint and must use the same storage key.
+
+---
+
 ## 🗺️ Development Roadmap
 
 ### **Phase 1: MVP (Current)**
 - [x] Core UI/UX with Tailwind + Shadcn
 - [x] Clerk authentication integration
 - [x] API service layer structure
-- [x] HS Explorer 4 modes (frontend)
-- [x] RAG Chat interface
+- [x] HS codes page, 4 modes (frontend)
+- [x] Policy chat interface
 - [x] Document vault UI
 - [x] System status dashboard
 - [x] Backend API integration
