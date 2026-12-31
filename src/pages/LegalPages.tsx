@@ -42,7 +42,8 @@ export function PrivacyPage() {
       <h2>What we store</h2>
       <ul>
         <li><strong>Your account:</strong> your email address, and your name and picture if you sign in with Google. Our sign-in provider, Clerk, keeps these.</li>
-        <li><strong>Your history:</strong> your questions, product descriptions, answers and reports, with the date.</li>
+        <li><strong>Your sign-ins:</strong> the device, IP address, approximate location and time. Clerk keeps these to protect your account, and may email you about a sign-in from a new device.</li>
+        <li><strong>Your history:</strong> your questions, product descriptions, answers and reports, with the date. We also count your AI requests for the day, to apply the daily limit.</li>
         <li><strong>Your documents:</strong> the text, file name and page count of PDFs you upload. We do not keep the PDF file itself.</li>
         <li><strong>Technical records:</strong> our hosting providers may log details such as your IP address and the time of a request, to run and protect the service.</li>
       </ul>
@@ -66,7 +67,7 @@ export function PrivacyPage() {
         <li><strong>Clerk:</strong> sign-in and accounts. If you choose Google sign-in, Google is involved too.</li>
         <li><strong>Supabase:</strong> the database, located in the United States.</li>
         <li><strong>Modal:</strong> the servers for the application and the AI model.</li>
-        <li><strong>Cloudflare:</strong> the website, and forwarding of email sent to us.</li>
+        <li><strong>Cloudflare:</strong> the website, visit and speed statistics without cookies, protection against bots, and forwarding of email sent to us.</li>
         <li><strong>Google Fonts:</strong> the website's typeface. Your browser requests it from Google.</li>
       </ul>
       <p>These providers may process your data outside India.</p>
@@ -79,7 +80,7 @@ export function PrivacyPage() {
         <li>We keep your history and documents until you delete them.</li>
         <li>You can delete single items on the History and My Documents pages, or everything in Settings. You can also download your history there.</li>
         <li>Saved answers may quote your documents, so delete your history as well if you want those quotes removed.</li>
-        <li>To delete your account and everything linked to it, email <Email /> from the address you signed up with.</li>
+        <li>To delete your account, open Settings, then account security. Your history and documents are deleted with it, usually within minutes. You can also email <Email /> from the address you signed up with.</li>
       </ul>
 
       <h2>Your rights</h2>

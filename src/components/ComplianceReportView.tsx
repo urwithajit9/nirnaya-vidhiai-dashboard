@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CircleSlash, ListTree, Sparkles } from "lucide-react";
 import { AiAnswer } from "@/components/AiAnswer";
 import { HsCode } from "@/components/HsCode";
+import { NextSteps } from "@/components/NextSteps";
 import { PolicyBadge } from "@/components/PolicyBadge";
 import { PolicyCard } from "@/components/PolicyCard";
 import type { ComplianceReport } from "@/types/userData";
@@ -53,6 +54,8 @@ export function ComplianceReportView({ report }: { report: ComplianceReport }) {
           {report.not_checked.map((name) => <li key={name}>{name}</li>)}
         </ul>
       </Section>
+
+      <NextSteps policies={[report]} links={false} />
     </div>
   );
 }

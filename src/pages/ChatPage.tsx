@@ -1,29 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/react";
 import { ArrowRight, FolderLock, Landmark, PackageSearch, SquarePen, Stamp } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AiAnswer } from "@/components/AiAnswer";
 import { Composer } from "@/components/Composer";
 import { ErrorNote } from "@/components/ErrorNote";
 import { FlowSwitch } from "@/components/FlowSwitch";
 import { LogoMark } from "@/components/Logo";
+import { NextSteps } from "@/components/NextSteps";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Waiting } from "@/components/Waiting";
 import { useApiHeaders } from "@/lib/api";
-import type { HSAskResponse, ScheduleType } from "@/types/hs";
+import type { ChatQuestion, HSAskResponse, ScheduleType } from "@/types/hs";
 import type { AskRequest, AskResponse } from "@/types/system";
 import { findHsCode } from "@/utils/text";
 
-interface Question {
-  text: string;
-  /** Set when the question has an HS code. It then goes to the service that also reads the official schedule. */
-  schedule: ScheduleType | null;
-  useMyDocuments: boolean;
-}
-
 interface Turn {
-  question: Question;
+  question: ChatQuestion;
   result?: AskResponse | HSAskResponse;
   error?: unknown;
 }
@@ -58,7 +52,7 @@ export default function ChatPage() {
     latest.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [turns.length]);
 
-  const request = async (question: Question) => {
+  const request = async (question: ChatQuestion) => {
     const finish = (outcome: Partial<Turn>) => setTurns((all) => [...all.slice(0, -1), { question, ...outcome }]);
     setLoading(true);
     finish({});
@@ -74,14 +68,29 @@ export default function ChatPage() {
     }
   };
 
-  const send = (text: string) => {
+  const ask = (question: ChatQuestion) => {
     if (loading) return;
-    const schedule = !useMyDocuments && findHsCode(text) ? flow : null;
-    const question = { text: text.trim(), schedule, useMyDocuments };
-    setInput("");
     setTurns((all) => [...all, { question }]);
     request(question);
   };
+
+  const send = (text: string) => {
+    if (loading) return;
+    setInput("");
+    ask({ text: text.trim(), schedule: !useMyDocuments && findHsCode(text) ? flow : null, useMyDocuments });
+  };
+
+  // A question suggested on another page arrives in the router state. Clear it, so that a reload does not ask again.
+  const navigate = useNavigate();
+  const incoming = (useLocation().state as { ask?: ChatQuestion } | null)?.ask;
+  const handled = useRef<ChatQuestion>();
+  useEffect(() => {
+    if (!incoming || handled.current === incoming) return;
+    handled.current = incoming;
+    navigate("/chat", { replace: true });
+    ask(incoming);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new question may start a request
+  }, [incoming]);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
@@ -111,7 +120,18 @@ export default function ChatPage() {
                   <LogoMark className="hidden size-7 sm:block" />
                   <div className="min-w-0 flex-1">
                     {turn.result ? (
-                      <AiAnswer {...turn.result} />
+                      <>
+                        <AiAnswer {...turn.result} />
+                        {index === turns.length - 1 && (
+                          <NextSteps
+                            questions={turn.result.next_questions}
+                            policies={"policies" in turn.result ? turn.result.policies : undefined}
+                            flow={turn.question.schedule ?? undefined}
+                            useMyDocuments={turn.question.useMyDocuments}
+                            onAsk={ask}
+                          />
+                        )}
+                      </>
                     ) : turn.error ? (
                       <ErrorNote error={turn.error} onRetry={!loading && index === turns.length - 1 ? () => request(turn.question) : undefined} />
                     ) : (

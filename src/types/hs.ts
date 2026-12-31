@@ -37,6 +37,7 @@ export interface HSAnalyzeResponse {
   hs_code: string;
   ai_explanation: string;
   sources: Source[];
+  next_questions?: string[];
 }
 
 /** What the official schedule says about one code. The AI has no part in it. */
@@ -58,6 +59,14 @@ export interface HSAskResponse {
   sources: Source[];
   /** One entry for each eight-digit code in the question. Missing in answers saved before 30 December 2026. */
   policies?: OfficialPolicy[];
+  next_questions?: string[];
+}
+
+export interface ChatQuestion {
+  text: string;
+  /** Set when the question has an HS code. It then goes to the service that also reads the official schedule. */
+  schedule: ScheduleType | null;
+  useMyDocuments: boolean;
 }
 
 export interface HSChapterResponse {

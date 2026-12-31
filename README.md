@@ -350,6 +350,7 @@ The frontend expects a REST API at `VITE_API_BASE_URL` with:
 - **Official policy first**: a question with an eight-digit HS code shows its policy from the schedule, and the AI text below it
 - **Sources**: numbers in the answer open the passage, with its title, date, page and official PDF
 - **Your PDFs**: turn on "Use my documents" to include them
+- **Next steps**: each answer suggests up to three questions and a tool to open. The AI writes the first questions, and the rest follow from the official policy. They also appear under HS code answers, reports and History
 - Each question is answered on its own. Duty rates are not covered.
 
 ### **HS Codes**

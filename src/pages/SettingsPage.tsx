@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useClerk, useUser } from "@clerk/react";
-import { Download, LogOut } from "lucide-react";
+import { Download, LogOut, UserX } from "lucide-react";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { PageHeader } from "@/components/PageHeader";
 import { ThemeChoice } from "@/components/ThemeToggle";
@@ -32,7 +32,7 @@ const showError = (error: Error) => toast({ title: "That did not work", descript
 
 export default function SettingsPage() {
   const { user } = useUser();
-  const { signOut } = useClerk();
+  const { signOut, openUserProfile } = useClerk();
   const { apiGet } = useApiHeaders();
   const deleteHistory = useDelete("history");
   const deleteDocuments = useDelete("documents");
@@ -75,6 +75,10 @@ export default function SettingsPage() {
         <Row label="Delete all my documents">
           <ConfirmButton label="Delete all my documents" title="Delete all your documents?" description="Saved answers in your history may still quote them. This cannot be undone." disabled={deleteDocuments.isPending}
             onConfirm={() => deleteDocuments.mutate(undefined, { onSuccess: () => toast({ title: "Documents deleted" }), onError: showError })}>Delete</ConfirmButton>
+        </Row>
+        <Row label="Delete account, history and documents">
+          {/* Clerk asks to confirm, then tells the backend to delete the data. */}
+          <Button variant="outline" size="sm" onClick={() => openUserProfile({ __experimental_startPath: "/security" })}><UserX />Open account security</Button>
         </Row>
       </Section>
     </div>

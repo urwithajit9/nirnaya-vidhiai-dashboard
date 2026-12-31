@@ -8,6 +8,7 @@ import { Composer } from "@/components/Composer";
 import { ErrorNote } from "@/components/ErrorNote";
 import { FlowSwitch } from "@/components/FlowSwitch";
 import { HsCode } from "@/components/HsCode";
+import { NextSteps } from "@/components/NextSteps";
 import { PageHeader } from "@/components/PageHeader";
 import { PolicyBadge } from "@/components/PolicyBadge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,10 @@ function Prediction({ prediction, rank, reason, product, flow }: {
           {analysis.isPending && <Waiting message="Reading the policy for this code" />}
           {analysis.isError && <ErrorNote error={analysis.error} />}
           {analysis.data && !analysis.isPending && (
-            <div className="border-t border-border pt-5"><AiAnswer answer={analysis.data.ai_explanation} sources={analysis.data.sources} /></div>
+            <div className="border-t border-border pt-5">
+              <AiAnswer answer={analysis.data.ai_explanation} sources={analysis.data.sources} />
+              <NextSteps questions={analysis.data.next_questions} flow={flow} links={false} />
+            </div>
           )}
         </div>
       )}
@@ -211,7 +215,12 @@ export default function HSExplorerPage() {
           </Composer>
           {ask.isPending && <Waiting message="Checking the official schedule and notices" />}
           {ask.isError && <ErrorNote error={ask.error} onRetry={() => ask.mutate()} />}
-          {ask.data && !ask.isPending && <AiAnswer {...ask.data} />}
+          {ask.data && !ask.isPending && (
+            <div>
+              <AiAnswer {...ask.data} />
+              <NextSteps questions={ask.data.next_questions} policies={ask.data.policies} flow={flow} />
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="chapter" className="mt-5 space-y-5">

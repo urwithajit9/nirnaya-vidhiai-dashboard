@@ -1,0 +1,8 @@
+# Cloudflare sends these with every file. A new outside service must be added to the policy, or browsers block it.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://clerk.nirnayo.in https://challenges.cloudflare.com https://static.cloudflareinsights.com https://*.protect.clerk.com; connect-src 'self' https://clerk.nirnayo.in https://vidhiai-in--nirnayo-api.modal.run https://cloudflareinsights.com https://*.protect.clerk.com:*; img-src 'self' data: blob: https://img.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com https://*.protect.clerk.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
