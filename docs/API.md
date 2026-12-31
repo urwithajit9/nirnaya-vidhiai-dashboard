@@ -207,6 +207,7 @@ const token = await getToken();
 {
   "answer": "…",
   "sources": [], // the same shape as in /ask
+  "next_questions": ["…"], // written by the AI, 0 to 3. Also in /ask and /hs/analyze/
   "policies": [ // from the schedule, not the AI: one for each eight-digit code in the question, at most 5
     {
       "hs_code": "71069221",
@@ -412,20 +413,9 @@ Chat answers, HS questions, predictions and compliance reports are saved automat
 
 ## Rate Limits
 
-| Endpoint | Limit | Window |
-|----------|-------|--------|
-| `/ask` | 30 requests | 1 minute |
-| `/hs/predict/` | 100 requests | 1 hour |
-| `/compliance/analyze` | 10 requests | 1 hour |
-| `/vault/upload` | 10 uploads | 1 day (free tier) |
-| All others | 1000 requests | 1 hour |
-
-Rate limit headers:
-```
-X-RateLimit-Limit: 30
-X-RateLimit-Remaining: 27
-X-RateLimit-Reset: 1644847200
-```
+Each user can send 20 requests a minute, and 50 AI requests a day (`DAILY_AI_LIMIT`), counted until midnight Indian time.
+`/ask` and every `/hs/` endpoint use the AI. Requests that fail do not count towards the day.
+Over a limit, the answer is `429` with a message in `detail`.
 
 ---
 

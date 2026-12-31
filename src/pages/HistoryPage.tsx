@@ -6,6 +6,7 @@ import { ComplianceReportView } from "@/components/ComplianceReportView";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { ErrorNote } from "@/components/ErrorNote";
 import { HsCode } from "@/components/HsCode";
+import { NextSteps } from "@/components/NextSteps";
 import { PageHeader } from "@/components/PageHeader";
 import { PolicyBadge } from "@/components/PolicyBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -41,7 +42,16 @@ function Result({ entry }: { entry: HistoryDetail }) {
       </div>
     );
   }
-  return <AiAnswer {...entry.result} />;
+  return (
+    <div>
+      <AiAnswer {...entry.result} />
+      <NextSteps
+        questions={entry.result.next_questions}
+        policies={entry.kind === "hs_ask" ? entry.result.policies : undefined}
+        useMyDocuments={entry.result.sources.some((source) => source.doc_level === "private")}
+      />
+    </div>
+  );
 }
 
 function Detail({ id }: { id: string }) {

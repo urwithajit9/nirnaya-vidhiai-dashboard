@@ -18,3 +18,8 @@ export function markCitations(text: string, sourceCount: number): string {
 export function shortTitle(source: Source): string {
   return (source.metadata?.title ?? "Untitled document").replace(/^DGFT /, "").split(": ")[0];
 }
+
+/** 71069221 becomes 7106.92.21. */
+export function formatHsCode(code: string): string {
+  return code.replace(/^(\d{4})(\d{2})(\d{2})?$/, (_, a, b, c) => [a, b, c].filter(Boolean).join("."));
+}

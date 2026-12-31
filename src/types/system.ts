@@ -31,4 +31,6 @@ export interface AskRequest {
 export interface AskResponse {
   answer: string;
   sources: Source[];
+  /** Written by the AI. Missing in answers saved before this was added. */
+  next_questions?: string[];
 }
