@@ -131,7 +131,7 @@ The platform serves **importers, exporters, customs brokers, compliance officers
 - **TypeScript 5.5** - Type Safety
 - **Vite** - Build Tool & Dev Server
 - **TanStack Query (React Query)** - Server State Management
-- **React Router v6** - Client-side Routing
+- **React Router v7** - Client-side Routing
 - **next-themes** - Light and dark mode
 - **Tailwind CSS** - Styling Framework
 - **Shadcn/UI** - Component Library
@@ -198,13 +198,13 @@ nirnaya-vidhiai-dashboard/
 │   ├── main.tsx            # Entry point
 │   └── index.css           # Global styles
 ├── public/                 # Static assets
+│   ├── _headers        # Security headers. Add new outside services here
+│   ├── theme.js        # Sets the theme before the first paint
 │   ├── favicon.ico
 │   ├── favicon.svg     # The logo
 │   └── nirnayo.png     # Picture for shared links
 ├── docs/                   # Documentation
-│   ├── API.md
-│   ├── DEPLOYMENT.md
-│   └── DEVELOPMENT.md
+│   └── API.md
 ├── .env.example
 ├── package.json
 ├── tsconfig.json
@@ -218,8 +218,7 @@ nirnaya-vidhiai-dashboard/
 ## 🚦 Getting Started
 
 ### Prerequisites
-- **Node.js** >= 18.x
-- **npm** or **yarn** or **pnpm**
+- **Node.js** 22 with **npm**
 - **Clerk Account** (for authentication)
 - **Backend API** (see API Documentation)
 
@@ -227,7 +226,7 @@ nirnaya-vidhiai-dashboard/
 
 ```bash
 # Clone repository
-git clone <repository-url>
+git clone https://github.com/urwithajit9/nirnaya-vidhiai-dashboard.git
 cd nirnaya-vidhiai-dashboard
 
 # Install dependencies
@@ -272,6 +271,9 @@ npm run preview
 ```
 
 ### Deploy to Cloudflare
+
+A merge to `main` goes live at once, and Cloudflare does not run the tests. GitHub runs them on every pull request
+(`.github/workflows/tests.yml`), so merge only when the check is green.
 
 Deploy the backend first. The site runs as a Cloudflare Worker that only serves files, set up in `wrangler.jsonc`.
 In Cloudflare, create an application from this repository with these settings:
@@ -393,7 +395,7 @@ names, such as `bg-card` or `text-primary`, and never fixed colours.
 
 To change the look, edit the values. To add a theme, copy the `.dark` block under a new class name, pass that name in
 `themes` on the `ThemeProvider` in `src/App.tsx`, and add it to `ThemeToggle.tsx`. Keep a contrast of at least 4.5:1
-for text. The script in `index.html` sets the theme before the first paint and must use the same storage key.
+for text. The script in `public/theme.js` sets the theme before the first paint and must use the same storage key.
 
 ---
 
@@ -469,8 +471,10 @@ Proprietary - All Rights Reserved
 
 - **Documentation**: [docs/](./docs/)
 - **API Reference**: [docs/API.md](./docs/API.md)
-- **Clerk Setup**: [Authentication Guide](./docs/CLERK_SETUP.md)
-- **Deployment**: [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)
+- **Deployment**: [Deploy to Cloudflare](#deploy-to-cloudflare)
+
+`QUICK_START.md`, `PROJECT_SUMMARY.md`, `docs/CHANGES.md` and `docs/FRONTEND_GUIDE.md` describe the first version from
+February 2026. They are out of date.
 
 ---
 

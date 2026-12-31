@@ -17,7 +17,7 @@ Authorization: Bearer <clerk_jwt_token>
 
 ### Token Acquisition (Frontend)
 ```typescript
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 
 const { getToken } = useAuth();
 const token = await getToken();
@@ -40,30 +40,27 @@ const token = await getToken();
 ## 1. Authentication & System
 
 ### GET `/system/status`
-**Description**: Get system health and data freshness indicators
+**Description**: How much data is loaded and how new it is. The counts are kept for five minutes.
 
-**Authentication**: Optional (returns limited info if not authenticated)
+**Authentication**: None
 
 **Response**:
 ```json
 {
-  "circulars_last_updated": "2026-02-10T00:00:00Z",
-  "hs_data_last_updated": "2026-02-09T00:00:00Z",
-  "vector_index_size": 238912,
-  "modal_workers_online": true,
-  "backend_status": "online",
-  "services": {
-    "vector_db": "operational",
-    "llm_service": "operational",
-    "ocr_pipeline": "operational",
-    "embedding_service": "operational"
-  }
+  "status": "ok", // "degraded" when the database does not answer. Then the counts are missing
+  "database": "ok", // or "unavailable"
+  "documents": 269,
+  "passages": 4345,
+  "latest_document_date": "2026-12-21",
+  "hs_codes": 12571,
+  "hs_data_last_updated": "2026-12-29"
 }
 ```
 
-**Status Codes**:
-- `200`: Success
-- `503`: Service unavailable (cold start)
+It answers `200` in both cases. It does not check the AI service.
+
+### GET `/system/health-check`
+**Authentication**: None. Answers `{"status": "ok", "message": "Nirnayo backend running"}` without using the database.
 
 ---
 
@@ -91,7 +88,7 @@ const token = await getToken();
     {
       "id": "…",
       "content": "Solar panels under HS Code 8541...",
-      "doc_level": "circular", // "private" for the user's own PDFs
+      "doc_level": "p2", // p0 law, p1 notification, p2 circular, p2_pn public notice, "private" for the user's own PDFs
       "metadata": {"title": "…"},
       "distance": 0.31
     }
@@ -110,63 +107,35 @@ const token = await getToken();
 ## 3. HS Code Explorer
 
 ### POST `/hs/predict/`
-**Description**: Predict HS Code from product description
+**Description**: Find the HS codes that fit a product description
 
 **Authentication**: Required
 
 **Request Body**:
 ```json
-{
-  "description": "Wireless Bluetooth earbuds with active noise cancellation, USB-C charging case, 24-hour battery life",
-  "schedule_type": "import", // "import" | "export"
-  "country": "CN" // ISO country code
-}
+{ "description": "Phone charger with a USB-C cable", "schedule_type": "import" } // "import" | "export"
 ```
 
 **Response**:
 ```json
 {
-  "predictions": [
+  "predictions": [ // at most 5. Empty when nothing is similar enough
     {
-      "hs_code": "8518.30.00",
-      "description": "Headphones and earphones, whether or not combined with a microphone",
-      "confidence": 0.94,
-      "policy_status": "free", // "free" | "restricted" | "prohibited"
-      "duties": {
-        "bcd": 10.0, // Basic Customs Duty %
-        "igst": 18.0, // Integrated GST %
-        "sws": 10.0 // Social Welfare Surcharge %
-      },
-      "explainability": [
-        "Matches 'earphones' keyword with 98% similarity",
-        "Bluetooth connectivity indicates electronic audio equipment",
-        "Falls under Chapter 85 (Electrical machinery)"
-      ]
-    },
-    {
-      "hs_code": "8517.62.90",
-      "description": "Other reception apparatus for radio-telephony",
-      "confidence": 0.72,
-      "policy_status": "restricted",
-      "duties": {
-        "bcd": 20.0,
-        "igst": 18.0,
-        "sws": 10.0
-      },
-      "explainability": [
-        "Wireless communication device",
-        "Possible classification as telecommunication equipment"
-      ]
+      "hs_code": "85044030",
+      "description": "…",
+      "path": "…", // wording of the headings above the code, then its description
+      "chapter": 85,
+      "policy": "Free",
+      "policy_conditions": null,
+      "score": 0.71 // similarity, not a probability
     }
-  ]
+  ],
+  "explanation": "…" // why the AI chose the first code
 }
 ```
 
-**Status Codes**:
-- `200`: Success
-- `400`: Invalid description (too short)
-- `401`: Authentication required
-- `500`: ML model error
+`explanation` is null when the AI is not available, or when it named a code that is not in the list. The codes are then in
+order of similarity.
 
 ---
 
@@ -227,88 +196,52 @@ const token = await getToken();
 
 ---
 
-### GET `/hs/chapter/{chapter_number}`
-**Description**: Get details for a specific HS Code chapter
+### GET `/hs/chapter/{chapter_number}/`
+**Description**: The headings of one chapter, with an overview by the AI
 
 **Authentication**: Required
 
-**Path Parameters**:
-- `chapter_number`: Integer between 01-99
+**Query Parameters**: `schedule_type`: `import` (default) or `export`
 
 **Response**:
 ```json
 {
   "chapter": 85,
-  "title": "Electrical machinery and equipment and parts thereof",
-  "overview": "This chapter covers all electrical machinery, apparatus and appliances...",
-  "codes": [
-    {
-      "hs_code": "8501.10.00",
-      "description": "Electric motors of an output not exceeding 37.5 W"
-    },
-    {
-      "hs_code": "8501.20.00",
-      "description": "Universal AC/DC motors of an output exceeding 37.5 W"
-    }
-  ],
-  "total_codes": 247
+  "overview": "…", // null when the AI is not available
+  "codes": [ // the chapter (two digits) and its four-digit headings
+    { "hs_code": "8504", "description": "…", "policy": null }
+  ]
 }
 ```
 
-**Status Codes**:
-- `200`: Success
-- `404`: Invalid chapter number
+A chapter that does not exist gives `200` with an empty `codes` list.
 
 ---
 
-### POST `/hs/analyze/{hs_code}`
-**Description**: Get detailed policy analysis for a specific HS Code
+### POST `/hs/analyze/`
+**Description**: Explains the policy of one HS code
 
 **Authentication**: Required
 
-**Path Parameters**:
-- `hs_code`: 6-10 digit HS Code
-
 **Request Body**:
 ```json
-{
-  "country": "CN",
-  "quantity": 1000,
-  "unit_value": 25.50, // USD
-  "schedule_type": "import"
-}
+{ "hs_code": "71069221", "schedule_type": "import" }
 ```
 
 **Response**:
 ```json
 {
-  "hs_code": "8518.30.00",
-  "policy_status": "free",
-  "requires_license": false,
-  "duties": {
-    "bcd": 10.0,
-    "bcd_amount": 25500.00,
-    "igst": 18.0,
-    "igst_amount": 49590.00,
-    "sws": 10.0,
-    "sws_amount": 2550.00,
-    "total_duty": 77640.00
-  },
-  "restrictions": [],
-  "applicable_circulars": [
-    {
-      "circular_id": "DGFT-2024-023",
-      "title": "Import Policy for Audio Equipment",
-      "pdf_url": "https://..."
-    }
-  ],
-  "bis_standards": ["IS 13252 Part 1"],
-  "recommended_actions": [
-    "Apply for BIS registration (if required)",
-    "Verify country of origin certificate"
-  ]
+  "hs_code": "71069221",
+  "description": "…",
+  "policy": "Restricted",
+  "policy_conditions": "…",
+  "ai_explanation": "…",
+  "sources": [],              // same form as in /ask
+  "next_questions": ["…"]
 }
 ```
+
+A code that is not in the schedule gives 404. The result is not saved in History.
 
 ---
 
@@ -382,32 +315,25 @@ Chat answers, HS questions, predictions and compliance reports are saved automat
 
 ## Error Handling
 
-### Standard Error Response
+Errors have one message in `detail`:
 ```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Product description must be at least 10 characters",
-    "details": {
-      "field": "description",
-      "constraint": "minLength"
-    },
-    "request_id": "req_xyz123"
-  }
-}
+{ "detail": "HS code not found in this schedule." }
 ```
 
-### Error Codes
+When a field is not valid (400), the messages are listed under its name:
+```json
+{ "query": ["This field is required."] }
+```
 
-| Code | HTTP Status | Description |
-|------|-------------|-------------|
-| `VALIDATION_ERROR` | 400 | Request validation failed |
-| `AUTHENTICATION_REQUIRED` | 401 | No or invalid auth token |
-| `FORBIDDEN` | 403 | No permission to access resource |
-| `NOT_FOUND` | 404 | Resource not found |
-| `RATE_LIMIT_EXCEEDED` | 429 | Too many requests |
-| `INTERNAL_ERROR` | 500 | Server error |
-| `SERVICE_UNAVAILABLE` | 503 | Backend service down (cold start) |
+An upload that is refused returns a list of messages.
+
+| HTTP status | Meaning |
+|---|---|
+| 400 | A field or file is not valid |
+| 401 | No sign-in token, or it is not valid |
+| 404 | Not found, or it belongs to another user |
+| 429 | A limit was reached. `detail` says which one |
+| 503 | The AI service is starting or not available. Try again in a minute |
 
 ---
 
@@ -419,98 +345,19 @@ Over a limit, the answer is `429` with a message in `detail`.
 
 ---
 
-## Webhooks (Future)
+## Webhook
 
-For long-running operations (document processing, batch analysis):
+### POST `/webhooks/clerk`
+Only for Clerk, which signs each message. After `user.deleted`, the backend deletes that user's history, documents and daily count.
 
-### POST `/webhooks/register`
-**Description**: Register a webhook URL for status updates
-
-**Request**:
-```json
-{
-  "url": "https://your-app.com/webhook",
-  "events": ["document.ready", "analysis.complete"],
-  "secret": "your_webhook_secret"
-}
-```
+| HTTP status | Meaning |
+|---|---|
+| 204 | Accepted |
+| 401 | The signature is missing, wrong or older than five minutes |
+| 503 | `CLERK_WEBHOOK_SECRET` is not set |
 
 ---
 
-## SDK Examples
+## Version
 
-### JavaScript/TypeScript
-```typescript
-import { useAuth } from "@clerk/clerk-react";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
-
-async function predictHSCode(description: string) {
-  const { getToken } = useAuth();
-  const token = await getToken();
-
-  const response = await fetch(`${API_BASE}/api/v1/hs/predict/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`
-    },
-    body: JSON.stringify({
-      description,
-      schedule_type: "import",
-      country: "CN"
-    })
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error.message);
-  }
-
-  return response.json();
-}
-```
-
-### Python
-```python
-import httpx
-from clerk import Clerk
-
-API_BASE = "https://vidhiai-in--nirnayo-api.modal.run/api/v1"
-
-async def ask_question(query: str, token: str):
-    async with httpx.AsyncClient() as client:
-        response = await client.post(
-            f"{API_BASE}/ask",
-            json={
-                "query": query,
-                "top_k": 8,
-                "context_filter": "all"
-            },
-            headers={"Authorization": f"Bearer {token}"}
-        )
-        response.raise_for_status()
-        return response.json()
-```
-
----
-
-## API Versioning
-
-- Current version: `v1`
-- Version is specified in URL path: `/api/v1/...`
-- Breaking changes will increment major version (`v2`, `v3`, etc.)
-- Old versions supported for 12 months after deprecation notice
-
----
-
-## Support
-
-For API-related issues:
-- **Email**: api-support@nirnaya.io
-- **Status Page**: status.nirnaya.io
-- **Changelog**: api.nirnaya.io/changelog
-
----
-
-**Last Updated**: February 13, 2026
+The version is part of the address: `/api/v1/...`. There is only `v1`.
